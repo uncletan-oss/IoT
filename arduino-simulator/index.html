@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="description" content="Simulator Arduino berbasis web untuk belajar merakit komponen di breadboard, menulis kode, dan menjalankan contoh proyek.">
 <title>Lab Rangkai Arduino</title>
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
@@ -27,7 +28,12 @@ button,input,select,textarea{font:inherit;color:inherit}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
 .brand h1{font:700 21px/1.05 "Space Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
 .brand small{display:block;color:var(--mute);font-size:12.5px}
-.acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+.acts{display:flex;gap:8px;align-items:center}
+.tools{display:flex;gap:4px;align-items:center;padding-left:10px;border-left:1px solid var(--line)}
+.tools .ib{width:auto;min-width:38px;padding:0 10px;gap:6px;display:inline-flex;align-items:center;border-color:transparent;background:transparent;font-size:13px;font-weight:500}
+.tools .ib:hover{background:var(--panel);border-color:var(--line)}
+.tools .lbl{display:none}
+@media (min-width:1280px){.tools .lbl{display:inline}}
 .btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600;white-space:nowrap}
 .btn:hover{border-color:var(--ink)}
 .btn:focus-visible,.ib:focus-visible,.tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
@@ -37,7 +43,8 @@ button,input,select,textarea{font:inherit;color:inherit}
 .ib{width:38px;height:38px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
 .ib:hover{border-color:var(--ink)}
 .ib[aria-pressed=false]{opacity:.55}
-.status{font:500 12px "IBM Plex Mono",monospace;color:var(--mute);padding:0 8px;white-space:nowrap}
+.stbar{position:absolute;left:12px;top:12px;right:12px;display:flex;gap:8px;align-items:center;pointer-events:none;z-index:4}
+.status{font:500 12px "IBM Plex Mono",monospace;color:var(--mute);padding:5px 11px;white-space:nowrap;background:var(--panel);border:1px solid var(--line);border-radius:999px;flex:none}
 .status b{color:var(--go);font-weight:600}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ffcf3d;color:#241a00;font:600 12px "IBM Plex Mono",monospace}
 .badge.err{background:var(--stop);color:#fff}
@@ -46,8 +53,9 @@ main{display:grid;grid-template-columns:250px minmax(0,1fr) 400px;min-height:0}
 #lib{display:flex;flex-direction:column;min-height:0;height:100%}
 .lsearch{padding:12px 12px 8px}
 .lsearch input{width:100%;height:40px;border:1px solid var(--line);border-radius:8px;padding:0 12px;background:var(--bg);font-size:16px}
-.chips{display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px}
-.chip{border:1px solid var(--line);background:transparent;border-radius:14px;padding:2px 10px;font-size:12px;cursor:pointer;color:var(--mute)}
+.chips{display:flex;gap:6px;flex-wrap:nowrap;overflow-x:auto;padding:0 12px 10px;scrollbar-width:none;mask-image:linear-gradient(90deg,#000 85%,transparent)}
+.chips::-webkit-scrollbar{display:none}
+.chip{border:1px solid var(--line);background:transparent;border-radius:14px;padding:3px 11px;font-size:12px;cursor:pointer;color:var(--mute);white-space:nowrap;flex:none}
 .chip[aria-pressed=true]{background:var(--ink);color:var(--panel);border-color:var(--ink)}
 .llist{overflow:auto;padding:0 8px 16px;flex:1}
 .lcat{font-size:12px;font-weight:600;color:var(--mute);margin:12px 6px 4px}
@@ -64,11 +72,15 @@ main{display:grid;grid-template-columns:250px minmax(0,1fr) 400px;min-height:0}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:3px;margin-right:4px}
 .seg button{border:0;background:none;border-radius:999px;padding:0 12px;height:30px;cursor:pointer;font-weight:600;color:var(--mute)}
 .seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
-.sndban{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;padding:9px 16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:calc(100% - 32px)}
+.sndban{margin-left:auto;pointer-events:auto;flex:none;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;font-size:12.5px;padding:6px 12px;cursor:pointer;box-shadow:0 4px 12px rgba(0,0,0,.18);white-space:nowrap}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:default}
 #cv.panning{cursor:grabbing}
-.hint{position:absolute;left:16px;bottom:16px;right:260px;pointer-events:none;color:var(--mute);font-size:12.5px}
-.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;align-items:center}
+.hint{color:var(--mute);font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--panel) 80%,transparent);border-radius:999px;padding:5px 11px;max-width:min(560px,100%)}
+.hint:empty{display:none}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:2px;align-items:center;background:var(--panel);border:1px solid var(--line);border-radius:999px;padding:3px;box-shadow:0 4px 14px rgba(0,0,0,.08);z-index:4}
+.zoom .ib{width:34px;height:34px;border-color:transparent;background:transparent;font-size:18px}
+.zoom .ib:hover{background:var(--soft)}
+.zoom .seg{border:0;padding:0;margin-right:2px;background:transparent}
 .tip{position:absolute;pointer-events:none;background:#101215;color:#f2f3f5;border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
 .tip b{font-family:"IBM Plex Mono",monospace}
 .tip i{display:block;font-style:normal;color:#aab3bd;margin-top:2px}
@@ -150,39 +162,47 @@ svg text{font-family:"IBM Plex Mono",monospace}
 .sel{fill:none;stroke:#ffd63d;stroke-width:1.5;stroke-dasharray:4 3;pointer-events:none}
 .sellab{font-size:9px;font-weight:600;fill:#ffd63d}
 .wire{fill:none;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
-.whit{fill:none;stroke:transparent;stroke-width:12;cursor:pointer;stroke-linecap:round}
+.whit{fill:none;stroke:transparent;stroke-width:8;cursor:pointer;stroke-linecap:round}
 .hl{fill:none;stroke:#7dffb2;stroke-width:2;pointer-events:none}
 @media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr) 340px}}
-@media (max-width:1250px){.hint{display:none}}
+@media (max-width:1250px){.hint{max-width:420px}}
 @media (max-width:900px){
   body{overflow:auto}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(300px,52vh) minmax(420px,1fr)}
   .lib{display:none}
   .tab-lib{display:block}
   .side{border-left:0;border-top:1px solid var(--line)}
-  .hint{right:12px;bottom:56px}
-  .status{order:5}
+  .hint{display:none}
 }
-@media (max-width:520px){.btn .lbl{display:none}.brand small{display:none}.acts{width:100%}}
+@media (max-width:640px){
+  .top{gap:8px;padding-top:calc(6px + env(safe-area-inset-top,0px));padding-bottom:6px}
+  .brand small{display:none}.brand h1{font-size:17px;white-space:nowrap}.brand svg{width:28px;height:28px}
+  .xl{display:none}
+  .btn{height:36px;padding:0 12px}
+  .brand{margin-right:auto}.acts{gap:6px}
+  .tools{order:3;width:100%;border-left:0;padding-left:0;justify-content:space-between;border-top:1px solid var(--line);padding-top:6px}
+  .tools .lbl{display:inline}
+  .tools .ib{flex:1;justify-content:center;font-size:12.5px;padding:0 6px}
+}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
-
 </head>
 <body>
 <div class="app">
   <header class="top">
     <div class="brand">
       <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="5" y="5" width="24" height="24" rx="4" fill="#127a96"/><rect x="11" y="11" width="12" height="12" rx="1.5" fill="#16191d"/><g stroke="#cfd6dc" stroke-width="2"><path d="M9 1v4M15 1v4M21 1v4M27 1v4M9 29v4M15 29v4M21 29v4M27 29v4"/></g><circle cx="25" cy="9" r="2" fill="#ff6a2b"/></svg>
-      <div><h1>Lab Rangkai Arduino</h1><small id="projName">Rangkaian bebas</small></div>
+      <div><h1>Lab Rangkai<span class="xl"> Arduino</span></h1><small id="projName">Rangkaian bebas</small></div>
     </div>
     <div class="acts">
-      <button class="btn ex" id="bEx"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="currentColor"/></svg><span>Contoh proyek</span></button>
+      <button class="btn ex" id="bEx"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 2h5v5H2zM9 2h5v5H9zM2 9h5v5H2zM9 9h5v5H9z" fill="currentColor"/></svg><span>Contoh<span class="xl"> proyek</span></span></button>
       <button class="btn run" id="bRun"><svg id="runIc" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5l9 5.5-9 5.5z" fill="currentColor"/></svg><span id="runLbl">Jalankan</span></button>
-      <span class="status" id="status">Berhenti</span>
-      <button class="ib" id="bUndo" title="Urungkan (Ctrl+Z)" aria-label="Urungkan"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 4L2 7l3 3M2.5 7H10a4 4 0 010 8H7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
-      <button class="ib" id="bSound" title="Suara buzzer" aria-label="Suara" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 010 5M12.8 3.5a6 6 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
-      <button class="ib" id="bIO" title="Simpan / muat rangkaian" aria-label="Simpan atau muat"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h8l2 2v10H3zM5 2v4h6V2M5 14V9h6v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg></button>
-      <button class="ib" id="bNew" title="Rangkaian baru" aria-label="Rangkaian baru"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8"/></svg></button>
+    </div>
+    <div class="tools">
+      <button class="ib" id="bUndo" title="Urungkan (Ctrl+Z)" aria-label="Urungkan"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M5 4L2 7l3 3M2.5 7H10a4 4 0 010 8H7" fill="none" stroke="currentColor" stroke-width="1.6"/></svg><span class="lbl">Urungkan</span></button>
+      <button class="ib" id="bSound" title="Suara buzzer" aria-label="Suara" aria-pressed="true"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 6h3l4-3v10l-4-3H2z" fill="currentColor"/><path d="M11 5.5a3.5 3.5 0 010 5M12.8 3.5a6 6 0 010 9" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="lbl">Suara</span></button>
+      <button class="ib" id="bIO" title="Simpan / muat rangkaian" aria-label="Simpan atau muat"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M3 2h8l2 2v10H3zM5 2v4h6V2M5 14V9h6v5" fill="none" stroke="currentColor" stroke-width="1.4"/></svg><span class="lbl">Simpan</span></button>
+      <button class="ib" id="bNew" title="Rangkaian baru" aria-label="Rangkaian baru"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M8 3v10M3 8h10" stroke="currentColor" stroke-width="1.8"/></svg><span class="lbl">Baru</span></button>
       <span id="wbadge"></span>
     </div>
   </header>
@@ -207,7 +227,7 @@ svg text{font-family:"IBM Plex Mono",monospace}
           <g id="lc"></g><g id="lw"></g><g id="lh"></g><g id="lp"></g><g id="lt"></g>
         </g>
       </svg>
-      <div class="hint" id="hint"></div>
+      <div class="stbar"><span class="status" id="status">Berhenti</span><span class="hint" id="hint"></span><button class="sndban" id="sndBan" hidden>🔇 Ketuk untuk menyalakan suara</button></div>
       <div class="zoom">
         <div class="seg" role="group" aria-label="Sudut pandang"><button id="vTop" aria-pressed="true">Atas</button><button id="v3d" aria-pressed="false">3/4</button></div>
         <button class="ib" id="zIn" aria-label="Perbesar">+</button>
@@ -215,7 +235,6 @@ svg text{font-family:"IBM Plex Mono",monospace}
         <button class="ib" id="zFit" aria-label="Pas layar" title="Pas layar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
       </div>
       <div class="tip" id="tip" hidden></div>
-      <button class="sndban" id="sndBan" hidden>Suara belum aktif. Klik di sini untuk menyalakan suara buzzer.</button>
     </section>
     <section class="side">
       <nav class="tabs" role="tablist">
@@ -599,17 +618,19 @@ function drawComp(c,L,force){let g=ELS.get(c.id);if(!g){g=document.createElement
 function renderComps(force){const L=levels();const order=[...S.comps].sort((a,b)=>(a.type==='bb'?0:a.type==='uno'?1:2)-(b.type==='bb'?0:b.type==='uno'?1:2));
   const keep=new Set(order.map(c=>c.id));for(const [id,g] of ELS)if(!keep.has(id)){g.remove();ELS.delete(id);SIGS.delete(id);}
   const res={};for(const c of order){res[c.id]=drawComp(c,L,force);}
-  order.forEach(c=>lc.appendChild(ELS.get(c.id)));return res;}
+  order.forEach(c=>lc.appendChild(ELS.get(c.id)));placeLpb();return res;}
 function renderReorder(){}
 const WCOL=['#ff8a1f','#f5d90a','#22b14c','#2f7bff','#a35cff','#f4f4f4','#8b5a2b','#18c7c7'];
 function refPos(ref){const i=nets().info.get(ref);return i?[i.x*G,i.y*G]:null;}
 function wirePath(a,b,pts){if(!pts||!pts.length){const dx=b[0]-a[0],dy=b[1]-a[1],dist=Math.hypot(dx,dy),sag=Math.min(36,dist*.22);return `M${a[0]} ${a[1]}C${a[0]+dx*.3} ${a[1]+dy*.3+sag} ${b[0]-dx*.3} ${b[1]-dy*.3+sag} ${b[0]} ${b[1]}`;}
   const P=[a,...pts.map(p=>[p[0]*G,p[1]*G]),b];let d=`M${P[0][0]} ${P[0][1]}`;for(let i=1;i<P.length;i++){if(i<P.length-1){const [x0,y0]=P[i-1],[x1,y1]=P[i],[x2,y2]=P[i+1];const r=Math.min(10,Math.hypot(x1-x0,y1-y0)/2,Math.hypot(x2-x1,y2-y1)/2);const ax=x1-(x1-x0)/(Math.hypot(x1-x0,y1-y0)||1)*r,ay=y1-(y1-y0)/(Math.hypot(x1-x0,y1-y0)||1)*r,bx=x1+(x2-x1)/(Math.hypot(x2-x1,y2-y1)||1)*r,by=y1+(y2-y1)/(Math.hypot(x2-x1,y2-y1)||1)*r;d+=`L${ax} ${ay}Q${x1} ${y1} ${bx} ${by}`;}else d+=`L${P[i][0]} ${P[i][1]}`;}return d;}
-function renderWires(){let s='';for(const w of S.wires){const a=refPos(w.a),b=refPos(w.b);if(!a||!b)continue;const d=wirePath(a,b,w.pts);const sel=SEL&&SEL.k==='w'&&SEL.id===w.id;
-  s+=`<path class="wire" d="${d}" stroke="${sel?'#ffd63d':'rgba(0,0,0,.45)'}" stroke-width="${sel?8:6}"/><path class="wire" d="${d}" stroke="${w.color}" stroke-width="3.6"/><path class="whit" d="${d}" data-w="${w.id}"/>`;
+function renderWires(){let s='',h='';for(const w of S.wires){const a=refPos(w.a),b=refPos(w.b);if(!a||!b)continue;const d=wirePath(a,b,w.pts);const sel=SEL&&SEL.k==='w'&&SEL.id===w.id;
+  s+=`<path class="wire" d="${d}" stroke="${sel?'#ffd63d':'rgba(0,0,0,.45)'}" stroke-width="${sel?8:6}"/><path class="wire" d="${d}" stroke="${w.color}" stroke-width="3.6"/>`;h+=`<path class="whit" d="${d}" data-w="${w.id}"/>`;
   for(const p of [a,b])s+=`<circle cx="${p[0]}" cy="${p[1]}" r="3.2" fill="#c9ced3" stroke="rgba(0,0,0,.5)" pointer-events="none"/>`;}
-  lw.innerHTML=s;}
-function renderPins(){let s='';for(const [ref,i] of nets().info)s+=`<circle class="pin" data-ref="${ref}" cx="${i.x*G}" cy="${i.y*G}" r="${i.c.type==='bb'?5:6}"/>`;lp.innerHTML=s;}
+  lw.innerHTML=s;lwh.innerHTML=h;placeLpb();}
+const lpb=document.createElementNS('http://www.w3.org/2000/svg','g');lpb.id='lpb';const lwh=document.createElementNS('http://www.w3.org/2000/svg','g');lwh.id='lwh';
+function placeLpb(){const bbs=[...lc.children].filter(e=>{const c=byId(e.dataset&&e.dataset.id);return c&&c.type==='bb';});const last=bbs[bbs.length-1];if(last)last.after(lpb);else lc.prepend(lpb);lpb.after(lwh);}
+function renderPins(){let s='',b='';for(const [ref,i] of nets().info){const h=`<circle class="pin" data-ref="${ref}" cx="${i.x*G}" cy="${i.y*G}" r="${i.c.type==='bb'?5:6}"/>`;if(i.c.type==='bb')b+=h;else s+=h;}lp.innerHTML=s;lpb.innerHTML=b;placeLpb();}
 function renderAll(){renderComps(true);renderWires();renderPins();updateChecks();}
 function topoChanged(){topoVer++;renderAll();save();}
 
@@ -899,6 +920,417 @@ function build(f){const comps=[],wires=[];const cnt={};
 const LEDRES=(A,col,color,pin)=>{A.add('led',at('e',col),{color});A.add('resistor',at('tn',col+1),{ohm:220},1);A.w('uno.'+pin,'bb.a'+col);};
 const PWR=A=>{A.w('uno.5V','bb.bp1');A.w('uno.GND','bb.bn1');A.w('bb.bp30','bb.tp30','#e0312b',[[64,29],[64,13]]);A.w('bb.bn30','bb.tn30','#222222',[[65,30],[65,14]]);};
 const EX=[
+{id:'lift',nov:'Out of the box',t:'Lift 3 lantai dengan algoritma antrean',lv:'Lanjutan',d:'Miniatur lift: tombol di tiap lantai, 7-segment menunjukkan posisi, servo membuka pintu, dan bunyi “ding”. Lift memakai algoritma SCAN seperti lift sungguhan: terus searah selama masih ada panggilan di depan.',parts:['Arduino Uno','Breadboard (rel daya)','7-segment','3 tombol','Servo (pintu)','Buzzer pasif'],
+ how:['Panggilan disimpan di array bool panggil[3], jadi beberapa tombol bisa ditekan sekaligus.','Algoritma SCAN: lift terus naik selama ada panggilan di atas, baru berbalik turun. Ini mencegah lift bolak-balik tanpa henti.','Fungsi tunggu() tetap membaca tombol saat lift bergerak atau pintu terbuka.','Coba: tekan tombol lantai 3, lalu cepat-cepat tombol lantai 2. Lift berhenti dulu di lantai 2 dalam perjalanan naik.'],
+ ideas:['Tambah tombol di dalam kabin dan tombol buka pintu.','Tambah sensor IR di pintu supaya pintu tidak menutup jika ada orang.','Hitung total jarak tempuh lift lalu bandingkan algoritma SCAN dengan “siapa cepat dia dapat”.','Mode hemat energi: lift parkir di lantai yang paling sering dipanggil.'],
+ build:A=>{A.add('seg7',at('c',3));for(const [p,h] of [['D2','a6'],['D3','a7'],['D4','j6'],['D5','j4'],['D6','j3'],['D7','a4'],['D8','a3']])A.w('uno.'+p,'bb.'+h);A.w('bb.a5','bb.tn5');
+   A.add('button',at('e',11),{cap:'hijau'},0,'BTN lantai 1');A.w('uno.D10','bb.a11');A.w('bb.a13','bb.tn13');
+   A.add('button',at('e',15),{cap:'kuning'},0,'BTN lantai 2');A.w('uno.D11','bb.a15');A.w('bb.a17','bb.tn17');
+   A.add('button',at('e',19),{cap:'merah'},0,'BTN lantai 3');A.w('uno.D12','bb.a19');A.w('bb.a21','bb.tn21');
+   A.add('buzzer',at('e',25),{jenis:'pasif'});A.w('uno.D13','bb.a25');A.w('bb.a27','bb.tn27');
+   A.add('servo',[44,40],{},0,'SERVO pintu');A.w('servo1.GND','bb.bn12');A.w('servo1.VCC','bb.bp13');A.w('servo1.SIG','uno.D9',null,[[46,43.5],[29.5,43.5],[29.5,7.5],[16,7.5]]);PWR(A);},
+ code:`// Lift 3 lantai dengan algoritma SCAN
+// Tombol lantai 1/2/3 -> pin 10/11/12, 7-segment -> pin 2..8,
+// servo pintu -> pin 9, buzzer -> pin 13
+#include <Servo.h>
+Servo pintu;
+
+const int segPin[7] = {2, 3, 4, 5, 6, 7, 8};
+const int tombol[3] = {10, 11, 12};
+const int BUZZER = 13;
+const byte angka[4][7] = {
+  {0,0,0,0,0,0,1},   // "-"
+  {0,1,1,0,0,0,0},   // 1
+  {1,1,0,1,1,0,1},   // 2
+  {1,1,1,1,0,0,1}    // 3
+};
+
+bool panggil[3] = {false, false, false};
+int lantai = 0;      // 0 = lantai 1
+int arah = 1;        // 1 naik, -1 turun
+
+void tampil(int n) {
+  for (int i = 0; i < 7; i++) digitalWrite(segPin[i], angka[n][i]);
+}
+
+void bacaTombol() {
+  for (int i = 0; i < 3; i++) {
+    if (digitalRead(tombol[i]) == LOW && !panggil[i] && i != lantai) {
+      panggil[i] = true;
+      Serial.print("Panggilan di lantai ");
+      Serial.println(i + 1);
+    }
+  }
+}
+
+void tunggu(unsigned long ms) {
+  unsigned long mulai = millis();
+  while (millis() - mulai < ms) {
+    bacaTombol();
+    delay(10);
+  }
+}
+
+bool adaPanggilan(int dari, int ke) {
+  for (int i = dari; i <= ke; i++) if (panggil[i]) return true;
+  return false;
+}
+
+void bukaPintu() {
+  tone(BUZZER, 1319, 150);
+  delay(180);
+  tone(BUZZER, 1047, 250);
+  Serial.print("Ding! Lantai ");
+  Serial.println(lantai + 1);
+  pintu.write(90);
+  tunggu(2500);
+  pintu.write(0);
+  tunggu(500);
+}
+
+void setup() {
+  for (int i = 0; i < 7; i++) pinMode(segPin[i], OUTPUT);
+  for (int i = 0; i < 3; i++) pinMode(tombol[i], INPUT_PULLUP);
+  pintu.attach(9);
+  pintu.write(0);
+  tampil(1);
+  Serial.begin(9600);
+  Serial.println("Lift siap di lantai 1.");
+}
+
+void loop() {
+  bacaTombol();
+
+  // SCAN: lanjut searah jika masih ada panggilan di depan, kalau tidak berbalik
+  bool depan = arah == 1 ? adaPanggilan(lantai + 1, 2) : adaPanggilan(0, lantai - 1);
+  bool belakang = arah == 1 ? adaPanggilan(0, lantai - 1) : adaPanggilan(lantai + 1, 2);
+  if (!depan && belakang) {
+    arah = -arah;
+    depan = true;
+  }
+
+  if (depan) {
+    tampil(0);                 // "-" saat bergerak
+    tunggu(700);
+    lantai += arah;
+    tampil(lantai + 1);
+    tunggu(700);
+    if (panggil[lantai]) {
+      panggil[lantai] = false;
+      bukaPintu();
+    }
+  }
+  delay(20);
+}
+`},
+{id:'morse',nov:'Out of the box',t:'Penerjemah Morse dua arah',lv:'Lanjutan',d:'Ketik kalimat di Serial Monitor, Arduino mengirimkannya sebagai kedip lampu dan bunyi Morse. Sebaliknya, ketuk tombol (pendek = titik, panjang = garis) dan LCD menerjemahkannya menjadi huruf.',parts:['Arduino Uno','Breadboard (rel daya)','LED + resistor','Buzzer pasif','Tombol','LCD 16x2 I2C'],
+ how:['Tabel kodeMorse[26] menyimpan pola tiap huruf A–Z.','Kirim: setiap huruf dipecah menjadi titik (1 satuan) dan garis (3 satuan), dengan jeda 3 satuan antarhuruf.','Terima: lama tombol ditekan diukur dengan millis(). Di bawah 250 ms = titik, di atas = garis. Hening 0,8 detik = huruf selesai, 2 detik = spasi.','Coba: buka tab Serial, ketik SOS lalu Kirim. Lalu tahan-lepas tombol untuk mengetik huruf sendiri.'],
+ ideas:['Kirim pesan Morse antar dua Arduino lewat cahaya (LED ke LDR).','Tambah mode belajar: Arduino memberi huruf acak, kamu menjawab dengan tombol.','Atur kecepatan (WPM) dengan potensiometer.','Gunakan getaran untuk komunikasi penyandang tunanetra-rungu.'],
+ build:A=>{A.add('lcd',[36,1]);A.w('lcd1.GND','bb.tn4');A.w('lcd1.VCC','bb.tp5');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   LEDRES(A,3,'kuning','D12');A.add('buzzer',at('e',9),{jenis:'pasif'});A.w('uno.D8','bb.a9');A.w('bb.a11','bb.tn11');
+   A.add('button',at('e',20),{cap:'hitam'},0,'BTN ketuk');A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');PWR(A);},
+ code:`// Penerjemah Morse dua arah
+// Serial -> kedip LED + bunyi Morse
+// Tombol (pendek = titik, panjang = garis) -> huruf di LCD
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int LED = 12, BUZZER = 8, TOMBOL = 2;
+const int SATUAN = 120;   // ms, lama satu titik
+
+String huruf = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+String kecil = "abcdefghijklmnopqrstuvwxyz";
+String kodeMorse[26] = {
+  ".-", "-...", "-.-.", "-..", ".", "..-.", "--.", "....", "..", ".---",
+  "-.-", ".-..", "--", "-.", "---", ".--.", "--.-", ".-.", "...", "-",
+  "..-", "...-", ".--", "-..-", "-.--", "--.."
+};
+
+String simbol = "";      // titik/garis yang sedang diketik
+String hasil = "";       // teks hasil terjemahan
+unsigned long lepasSejak = 0;
+bool sudahSpasi = true;
+
+void setup() {
+  pinMode(LED, OUTPUT);
+  pinMode(TOMBOL, INPUT_PULLUP);
+  lcd.init();
+  lcd.backlight();
+  lcd.print("Morse siap");
+  Serial.begin(9600);
+  Serial.println("Ketik teks untuk dikirim sebagai Morse.");
+}
+
+void bunyikan(int lama) {
+  digitalWrite(LED, HIGH);
+  tone(BUZZER, 700);
+  delay(lama);
+  digitalWrite(LED, LOW);
+  noTone(BUZZER);
+  delay(SATUAN);
+}
+
+void kirimHuruf(String pola) {
+  for (int i = 0; i < pola.length(); i++) {
+    if (pola.charAt(i) == '.') bunyikan(SATUAN);
+    else bunyikan(SATUAN * 3);
+  }
+  delay(SATUAN * 2);
+}
+
+void kirimTeks(String teks) {
+  Serial.print("Mengirim: ");
+  for (int i = 0; i < teks.length(); i++) {
+    String c = teks.substring(i, i + 1);
+    int idx = huruf.indexOf(c);
+    if (idx < 0) idx = kecil.indexOf(c);
+    if (idx >= 0) {
+      Serial.print(kodeMorse[idx]);
+      Serial.print(" ");
+      lcd.setCursor(0, 0);
+      lcd.print("Kirim: " + huruf.substring(idx, idx + 1) + " " + kodeMorse[idx] + "     ");
+      kirimHuruf(kodeMorse[idx]);
+    } else {
+      Serial.print("/ ");
+      delay(SATUAN * 4);
+    }
+  }
+  Serial.println();
+}
+
+void tampilHasil() {
+  lcd.clear();
+  lcd.print("Ketik: " + simbol);
+  lcd.setCursor(0, 1);
+  int mulai = max(0, hasil.length() - 16);
+  lcd.print(hasil.substring(mulai));
+}
+
+void loop() {
+  // 1. Teks dari Serial dikirim sebagai Morse
+  if (Serial.available() > 0) {
+    String teks = Serial.readStringUntil('\\n');
+    kirimTeks(teks);
+    tampilHasil();
+  }
+
+  // 2. Tombol diterjemahkan menjadi huruf
+  if (digitalRead(TOMBOL) == LOW) {
+    unsigned long tekan = millis();
+    digitalWrite(LED, HIGH);
+    tone(BUZZER, 700);
+    while (digitalRead(TOMBOL) == LOW) delay(5);
+    noTone(BUZZER);
+    digitalWrite(LED, LOW);
+    unsigned long lama = millis() - tekan;
+    simbol += lama < 250 ? "." : "-";
+    lepasSejak = millis();
+    sudahSpasi = false;
+    tampilHasil();
+  }
+
+  unsigned long hening = millis() - lepasSejak;
+  if (simbol != "" && hening > 800) {
+    String dapat = "?";
+    for (int i = 0; i < 26; i++) {
+      if (kodeMorse[i] == simbol) dapat = huruf.substring(i, i + 1);
+    }
+    hasil += dapat;
+    Serial.print(simbol + " = " + dapat);
+    Serial.println();
+    simbol = "";
+    tampilHasil();
+  }
+  if (!sudahSpasi && simbol == "" && hening > 2000) {
+    hasil += " ";
+    sudahSpasi = true;
+  }
+  delay(5);
+}
+`},
+{id:'pomodoro',nov:'Out of the box',t:'Timer Pomodoro dengan jarum servo',lv:'Menengah',d:'Timer belajar fisik: servo berputar seperti jarum jam dapur yang turun perlahan, LED merah saat fokus dan hijau saat istirahat. Durasi fokus diatur dengan memutar potensiometer.',parts:['Arduino Uno','Breadboard (rel daya)','Potensiometer','Servo (jarum)','Tombol','2 LED + resistor','Buzzer pasif','LCD 16x2 I2C'],
+ how:['Teknik Pomodoro: fokus 25 menit, istirahat 5 menit, setiap 4 sesi istirahat panjang 15 menit.','Potensiometer memilih durasi fokus 5–50 menit sebelum dimulai. Di demo ini 1 menit dipercepat menjadi 1 detik.','Sudut servo = sisa waktu / total × 180°, jadi jarumnya turun perlahan seperti timer mekanis.','Tombol: tekan sekali untuk mulai, tekan saat berjalan untuk jeda atau lanjut.'],
+ ideas:['Kunci HP di kotak dengan servo selama sesi fokus.','Catat jumlah sesi per hari dan tampilkan grafik mingguan di Serial.','Pakai sensor PIR: timer otomatis jeda jika kamu meninggalkan meja.','Tambah LED bar sebagai “progress bar” fisik.'],
+ build:A=>{A.add('pot',at('e',4),{val:420});A.w('bb.a4','bb.tn4');A.w('bb.a6','bb.tp6');A.w('bb.a5','uno.A0');
+   LEDRES(A,9,'merah','D12');LEDRES(A,13,'hijau','D11');
+   A.add('button',at('e',20),{cap:'biru'});A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('buzzer',at('e',26),{jenis:'pasif'});A.w('uno.D8','bb.a26');A.w('bb.a28','bb.tn28');
+   A.add('lcd',[36,1]);A.w('lcd1.GND','bb.tn15');A.w('lcd1.VCC','bb.tp16');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('servo',[44,40],{},0,'SERVO jarum');A.w('servo1.GND','bb.bn12');A.w('servo1.VCC','bb.bp13');A.w('servo1.SIG','uno.D9',null,[[46,43.5],[29.5,43.5],[29.5,7.5],[16,7.5]]);PWR(A);},
+ code:`// Timer Pomodoro dengan jarum servo
+// Demo: 1 menit dipercepat menjadi 1 detik (ubah DETIK_PER_MENIT ke 60 untuk aslinya)
+#include <Servo.h>
+#include <LiquidCrystal_I2C.h>
+Servo jarum;
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int POT = A0, TOMBOL = 2, BUZZER = 8;
+const int LED_FOKUS = 12, LED_ISTIRAHAT = 11;
+const int DETIK_PER_MENIT = 1;
+
+int sesi = 0;
+
+bool ditekan() {
+  if (digitalRead(TOMBOL) == LOW) {
+    while (digitalRead(TOMBOL) == LOW) delay(5);
+    return true;
+  }
+  return false;
+}
+
+void nada(int a, int b, int c) {
+  tone(BUZZER, a, 150); delay(180);
+  tone(BUZZER, b, 150); delay(180);
+  tone(BUZZER, c, 300); delay(320);
+}
+
+// menjalankan satu fase; mengembalikan setelah waktunya habis
+void jalankan(String nama, int menit, int led) {
+  unsigned long total = (unsigned long)menit * DETIK_PER_MENIT * 1000;
+  unsigned long sisa = total;
+  unsigned long lalu = millis();
+  bool jeda = false;
+  digitalWrite(LED_FOKUS, led == LED_FOKUS);
+  digitalWrite(LED_ISTIRAHAT, led == LED_ISTIRAHAT);
+  Serial.print(nama);
+  Serial.print(" ");
+  Serial.print(menit);
+  Serial.println(" menit");
+
+  while (sisa > 0) {
+    if (ditekan()) {
+      jeda = !jeda;
+      tone(BUZZER, 900, 60);
+      Serial.println(jeda ? "Jeda" : "Lanjut");
+    }
+    unsigned long kini = millis();
+    if (!jeda) {
+      unsigned long lewat = kini - lalu;
+      sisa = lewat >= sisa ? 0 : sisa - lewat;
+    }
+    lalu = kini;
+
+    jarum.write(map(sisa, 0, total, 0, 180));
+    int sisaMenit = (sisa + DETIK_PER_MENIT * 1000 - 1) / (DETIK_PER_MENIT * 1000);
+    lcd.setCursor(0, 0);
+    lcd.print(nama + (jeda ? " (jeda)" : "") + "        ");
+    lcd.setCursor(0, 1);
+    lcd.print("Sisa " + String(sisaMenit) + " mnt  #" + String(sesi + 1) + "   ");
+    delay(50);
+  }
+}
+
+void setup() {
+  pinMode(TOMBOL, INPUT_PULLUP);
+  pinMode(LED_FOKUS, OUTPUT);
+  pinMode(LED_ISTIRAHAT, OUTPUT);
+  jarum.attach(9);
+  jarum.write(180);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+}
+
+void loop() {
+  // pilih durasi fokus dengan potensiometer
+  int fokus = map(analogRead(POT), 0, 1023, 5, 50);
+  lcd.setCursor(0, 0);
+  lcd.print("Fokus: " + String(fokus) + " mnt   ");
+  lcd.setCursor(0, 1);
+  lcd.print("Tekan = mulai   ");
+  jarum.write(180);
+  if (!ditekan()) {
+    delay(50);
+    return;
+  }
+
+  jalankan("FOKUS", fokus, LED_FOKUS);
+  sesi++;
+  nada(523, 659, 784);
+  int istirahat = sesi % 4 == 0 ? 15 : 5;
+  jalankan("ISTIRAHAT", istirahat, LED_ISTIRAHAT);
+  nada(784, 659, 523);
+  digitalWrite(LED_ISTIRAHAT, LOW);
+}
+`},
+{id:'visitor',nov:'Out of the box',t:'Penghitung pengunjung dua arah',lv:'Lanjutan',d:'Dua sensor IR di pintu menebak arah orang: luar lalu dalam berarti masuk, dalam lalu luar berarti keluar. Lampu status dan LCD menjaga kapasitas ruangan, cocok untuk toko, perpustakaan, atau mushola.',parts:['Arduino Uno','Breadboard (rel daya)','2 sensor halangan IR','Modul lampu status','LCD 16x2 I2C','Buzzer pasif'],
+ how:['Arah ditentukan dari sensor mana yang terhalang lebih dulu, lalu dikonfirmasi saat sensor kedua juga terhalang.','Satu orang dihitung setelah kedua sensor kosong lagi, supaya orang yang berdiri di pintu tidak terhitung berkali-kali.','Lampu hijau di bawah 80% kapasitas, kuning mendekati penuh, merah + bunyi saat penuh.','Coba: klik IR luar, klik IR dalam, klik IR luar, klik IR dalam (= 1 orang masuk). Urutan sebaliknya = keluar.'],
+ ideas:['Pasang palang servo yang menutup otomatis saat ruangan penuh.','Hitung jam tersibuk dan tampilkan di Serial sebagai grafik batang.','Kirim jumlah pengunjung ke papan informasi di pintu masuk.','Gabungkan dengan sensor suhu untuk mengatur kipas sesuai jumlah orang.'],
+ build:A=>{A.add('tlight',[33,9],{},0,'TL kapasitas');A.w('uno.D13','tlight1.R');A.w('uno.D12','tlight1.Y');A.w('uno.D11','tlight1.G');A.w('tlight1.GND','bb.tn4');
+   A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn9');A.w('lcd1.VCC','bb.tp10');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('ir',[40,40],{},0,'IR luar');A.w('ir1.VCC','bb.bp8');A.w('ir1.GND','bb.bn9');A.w('ir1.OUT','uno.D2',null,[[42,43.5],[29.5,43.5],[29.5,7.5],[24,7.5]]);
+   A.add('ir',[48,40],{},0,'IR dalam');A.w('ir2.VCC','bb.bp16');A.w('ir2.GND','bb.bn17');A.w('ir2.OUT','uno.D3',null,[[50,44.5],[30.5,44.5],[30.5,6.5],[23,6.5]]);PWR(A);},
+ code:`// Penghitung pengunjung dua arah
+// IR luar (pin 2) dan IR dalam (pin 3), keduanya aktif LOW.
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int IR_LUAR = 2, IR_DALAM = 3, BUZZER = 8;
+const int MERAH = 13, KUNING = 12, HIJAU = 11;
+const int KAPASITAS = 5;
+
+int jumlah = 0;
+int masukHariIni = 0;
+int pertama = 0;          // 0 belum ada, 1 luar duluan, 2 dalam duluan
+bool keduaKena = false;
+
+void tampil() {
+  lcd.setCursor(0, 0);
+  lcd.print("Di dalam: " + String(jumlah) + "/" + String(KAPASITAS) + "   ");
+  lcd.setCursor(0, 1);
+  if (jumlah >= KAPASITAS) lcd.print("PENUH, tunggu ya");
+  else lcd.print("Masuk total " + String(masukHariIni) + "   ");
+  int persen = jumlah * 100 / KAPASITAS;
+  digitalWrite(HIJAU, persen < 80);
+  digitalWrite(KUNING, persen >= 80 && persen < 100);
+  digitalWrite(MERAH, persen >= 100);
+}
+
+void setup() {
+  pinMode(IR_LUAR, INPUT);
+  pinMode(IR_DALAM, INPUT);
+  pinMode(MERAH, OUTPUT);
+  pinMode(KUNING, OUTPUT);
+  pinMode(HIJAU, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  tampil();
+}
+
+void loop() {
+  bool luar = digitalRead(IR_LUAR) == LOW;
+  bool dalam = digitalRead(IR_DALAM) == LOW;
+
+  if (pertama == 0) {
+    if (luar) pertama = 1;
+    else if (dalam) pertama = 2;
+  } else {
+    if ((pertama == 1 && dalam) || (pertama == 2 && luar)) keduaKena = true;
+    if (!luar && !dalam) {          // orang sudah lewat
+      if (keduaKena && pertama == 1) {
+        jumlah++;
+        masukHariIni++;
+        Serial.print("Masuk. Di dalam: ");
+        Serial.println(jumlah);
+        tone(BUZZER, 1200, 80);
+        if (jumlah > KAPASITAS) Serial.println("Peringatan: melebihi kapasitas!");
+        if (jumlah >= KAPASITAS) tone(BUZZER, 400, 600);
+      } else if (keduaKena && pertama == 2 && jumlah > 0) {
+        jumlah--;
+        Serial.print("Keluar. Di dalam: ");
+        Serial.println(jumlah);
+        tone(BUZZER, 800, 80);
+      }
+      pertama = 0;
+      keduaKena = false;
+      tampil();
+    }
+  }
+  delay(20);
+}
+`},
 {id:'theremin',nov:'Out of the box',t:'Theremin ultrasonik: musik tanpa sentuhan',lv:'Lanjutan',d:'Alat musik yang dimainkan dengan melambaikan tangan di depan sensor jarak. Makin dekat tangan, makin tinggi nadanya, dengan tangga nada pentatonik supaya selalu terdengar enak.',parts:['Arduino Uno','Breadboard (rel daya)','HC-SR04','Buzzer pasif','3 LED + resistor','LCD 16x2 I2C'],
  how:['Jarak 5–65 cm dipetakan ke 10 nada pentatonik (C D E G A) dua oktaf.','tone() dibiarkan menyala terus dan hanya diganti frekuensinya saat nada berubah.','Tiga LED menunjukkan wilayah nada: rendah, tengah, tinggi. LCD menampilkan nama nada dan bar ketinggian.','Coba: jalankan, lalu gulir mouse di atas sensor HC-SR04 untuk “menggerakkan tangan” dan memainkan melodi.'],
  ideas:['Tambah sensor kedua untuk mengatur volume atau efek vibrato.','Rekam urutan nada yang dimainkan lalu putar ulang (looper).','Ganti tangga nada lewat tombol: mayor, minor, pelog, slendro.','Kirim nada sebagai MIDI ke komputer untuk alat musik digital.'],
@@ -2545,6 +2977,5 @@ start();
 window.__lab={osc:()=>[...OSC.values()].map(o=>o.f),ac:()=>AC&&AC.state,setView3D,S:()=>S,EX,loadEx,startRun,stopRun,transpile,HW,levels,checks,select};
 }
 </script>
-
 </body>
 </html>

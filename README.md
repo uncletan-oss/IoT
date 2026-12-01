@@ -11,7 +11,7 @@ Simulator Arduino berbasis web untuk belajar merakit komponen di breadboard, men
 - Kode Arduino asli dengan Serial Monitor, serta dukungan `Servo`, `LiquidCrystal_I2C`, `DHT`, `tone`, `pulseIn`, dan `millis`.
 - Suara buzzer lewat Web Audio, tampilan atas dan 3/4, serta gulir mouse di atas sensor untuk mengubah nilainya saat simulasi berjalan.
 - Pemeriksa rangkaian: LED tanpa resistor, korsleting, modul belum dapat daya, dan pin mengambang.
-- 18 contoh proyek. Lima berlabel *Out of the box*: theremin ultrasonik (musik tanpa sentuhan), kunci ketukan rahasia, penjaga mata anak (aturan 20-20-20), game refleks, dan tanaman yang bisa curhat. Empat lainnya berlabel *Ide baru*:
+- 22 contoh proyek. Sembilan berlabel *Out of the box*: lift 3 lantai dengan algoritma SCAN, pemancar-penerima kode Morse dua arah, timer Pomodoro dengan jarum servo, penghitung pengunjung dua arah (sensor IR) dengan batas kapasitas, theremin ultrasonik (musik tanpa sentuhan), kunci ketukan rahasia, penjaga mata anak (aturan 20-20-20), game refleks, dan tanaman yang bisa curhat. Empat lainnya berlabel *Ide baru*:
   - Zebra cross cerdas untuk lansia
   - Persimpangan adaptif + prioritas ambulans
   - Peringatan dini banjir + pintu air
