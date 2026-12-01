@@ -1048,6 +1048,458 @@ function build(f){const comps=[],wires=[];const cnt={};
 const LEDRES=(A,col,color,pin)=>{A.add('led',at('e',col),{color});A.add('resistor',at('tn',col+1),{ohm:220},1);A.w('uno.'+pin,'bb.a'+col);};
 const PWR=A=>{A.w('uno.5V','bb.bp1');A.w('uno.GND','bb.bn1');A.w('bb.bp30','bb.tp30','#e0312b',[[64,29],[64,13]]);A.w('bb.bn30','bb.tn30','#222222',[[65,30],[65,14]]);};
 const EX=[
+{id:'tuli',nov:'Inklusif',t:'Rumah ramah tunarungu: suara jadi cahaya & getaran',lv:'Menengah',d:'Bel pintu, suara benda jatuh, dan tangisan bayi diubah menjadi kode warna lampu, pola getar di gelang, dan tulisan di LCD. Penghuni tunarungu tahu apa yang terjadi tanpa harus mendengar.',parts:['Arduino Uno','Breadboard (rel daya)','Tombol (bel pintu)','Sensor suara','Motor getar (pakai modul motor)','3 LED + resistor','LCD 16x2 I2C'],
+ how:['Tiap kejadian punya “bahasa” sendiri: biru = tamu, merah = suara keras/bahaya, kuning = bayi menangis. Pola getarnya juga berbeda, jadi bisa dikenali tanpa melihat.','Suara keras dikenali dari lonjakan sesaat (klik sensor suara). Tangisan bayi dikenali dari suara sedang yang berlangsung lebih dari 2 detik (geser slider ke 45–65%).','Bel pintu berbunyi pendek-pendek tiga kali; bahaya bergetar panjang.','Coba: klik tombol bel, klik sensor suara, lalu geser level suara di tab Info ke 55% dan tunggu.'],
+ ideas:['Kirim notifikasi ke HP lewat ESP8266/ESP32 saat ada tamu.','Tambah sensor api atau asap dengan pola getar khusus “keluar rumah”.','Gunakan strip LED di setiap kamar supaya kode warna terlihat dari mana saja.','Tambah mikrofon kedua untuk mengenali bunyi alarm jam beker atau ketel air mendidih.'],
+ build:A=>{LEDRES(A,3,'biru','D12');LEDRES(A,7,'merah','D11');LEDRES(A,11,'kuning','D10');
+   A.add('button',at('e',20),{cap:'biru'},0,'BTN bel pintu');A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn15');A.w('lcd1.VCC','bb.tp16');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('sound',[36,40],{level:15},0,'MIC rumah');A.w('sound1.VCC','bb.bp4');A.w('sound1.GND','bb.bn5');A.w('sound1.AO','uno.A0',null,[[38,43],[19,43]]);
+   A.add('motor',[46,40],{},0,'Gelang getar');A.w('motor1.IN','uno.D6',null,[[46,44.5],[30.5,44.5],[30.5,8],[20,8]]);A.w('motor1.VCC','bb.bp15');A.w('motor1.GND','bb.bn16');PWR(A);},
+ code:`// Rumah ramah tunarungu
+// Bunyi diubah menjadi warna lampu, pola getar, dan tulisan.
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int BEL = 2, GETAR = 6;
+const int BIRU = 12, MERAH = 11, KUNING = 10;
+
+unsigned long mulaiSedang = 0;   // kapan suara sedang mulai terdengar
+unsigned long terakhirKejadian = 0;
+
+void getar(int kali, int lama, int jeda) {
+  for (int i = 0; i < kali; i++) {
+    analogWrite(GETAR, 255);
+    delay(lama);
+    analogWrite(GETAR, 0);
+    delay(jeda);
+  }
+}
+
+void kedip(int pin, int kali, int lama) {
+  for (int i = 0; i < kali; i++) {
+    digitalWrite(pin, HIGH);
+    delay(lama);
+    digitalWrite(pin, LOW);
+    delay(lama);
+  }
+}
+
+void pesan(String a, String b) {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print(a);
+  lcd.setCursor(0, 1);
+  lcd.print(b);
+  int detik = millis() / 1000;
+  Serial.print("[");
+  Serial.print(detik);
+  Serial.print(" dtk] ");
+  Serial.println(a);
+  terakhirKejadian = millis();
+}
+
+void setup() {
+  pinMode(BEL, INPUT_PULLUP);
+  pinMode(GETAR, OUTPUT);
+  pinMode(BIRU, OUTPUT);
+  pinMode(MERAH, OUTPUT);
+  pinMode(KUNING, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  pesan("Rumah tenang", "Semua aman :)");
+}
+
+void loop() {
+  int suara = analogRead(A0);
+
+  if (digitalRead(BEL) == LOW) {          // tamu menekan bel
+    pesan("ADA TAMU", "di pintu depan");
+    for (int i = 0; i < 3; i++) {
+      digitalWrite(BIRU, HIGH);
+      getar(1, 150, 0);
+      digitalWrite(BIRU, LOW);
+      delay(250);
+    }
+    digitalWrite(BIRU, HIGH);
+    delay(1500);
+    digitalWrite(BIRU, LOW);
+  }
+  else if (suara > 850) {                 // lonjakan keras: benda jatuh, kaca pecah, alarm
+    pesan("SUARA KERAS!", "Cek sekitar");
+    digitalWrite(MERAH, HIGH);
+    getar(1, 1200, 100);
+    kedip(MERAH, 6, 120);
+    mulaiSedang = 0;
+  }
+  else if (suara > 400 && suara < 700) {  // suara sedang yang terus menerus
+    if (mulaiSedang == 0) mulaiSedang = millis();
+    if (millis() - mulaiSedang > 2000) {
+      int persen = suara * 100 / 1023;
+      pesan("Bayi menangis?", "Suara terus " + String(persen) + "%");
+      digitalWrite(KUNING, HIGH);
+      getar(2, 400, 300);
+      delay(800);
+      digitalWrite(KUNING, LOW);
+      mulaiSedang = millis();
+    }
+  }
+  else {
+    mulaiSedang = 0;
+  }
+
+  if (terakhirKejadian > 0 && millis() - terakhirKejadian > 8000) {
+    pesan("Rumah tenang", "Semua aman :)");
+    terakhirKejadian = 0;
+  }
+  delay(30);
+}
+`},
+{id:'bicara',nov:'Inklusif',t:'Papan bicara untuk tuna wicara',lv:'Menengah',d:'Empat tombol besar dan satu kenop halaman: 12 kalimat penting tampil di LCD dengan nada pengenal. Tahan tombol “Tolong” untuk mode darurat yang berbunyi dan berkedip sampai ada yang datang.',parts:['Arduino Uno','Breadboard (rel daya)','Potensiometer (pilih halaman)','4 tombol','LED + resistor','Buzzer pasif','LCD 16x2 I2C'],
+ how:['Kenop memilih halaman: Kebutuhan, Perasaan, atau Di luar rumah. Tiap halaman punya 4 kalimat untuk 4 tombol.','Kalimat disimpan di satu array String berisi 12 kalimat; indeksnya halaman × 4 + nomor tombol.','Setiap tombol punya nada berbeda, jadi lawan bicara cepat mengenali pesan yang sering dipakai.','Tahan tombol ke-4 di halaman Kebutuhan lebih dari 1 detik untuk mode darurat. Tekan tombol mana pun untuk menghentikan.'],
+ ideas:['Ganti LCD dengan modul MP3 (DFPlayer) supaya kalimat benar-benar diucapkan.','Tambah halaman yang bisa diisi keluarga lewat Serial Monitor.','Kirim pesan darurat ke HP keluarga lewat modul GSM atau WiFi.','Pakai tombol besar berwarna dan stiker gambar untuk anak atau lansia.'],
+ build:A=>{A.add('pot',at('e',4),{val:200},0,'Kenop halaman');A.w('bb.a4','bb.tn4');A.w('bb.a6','bb.tp6');A.w('bb.a5','uno.A0');
+   LEDRES(A,8,'merah','D12');
+   A.add('button',at('e',11),{cap:'hijau'},0,'BTN 1');A.w('uno.D2','bb.a11');A.w('bb.a13','bb.tn13');
+   A.add('button',at('e',15),{cap:'biru'},0,'BTN 2');A.w('uno.D3','bb.a15');A.w('bb.a17','bb.tn17');
+   A.add('button',at('e',19),{cap:'kuning'},0,'BTN 3');A.w('uno.D4','bb.a19');A.w('bb.a21','bb.tn21');
+   A.add('button',at('e',23),{cap:'merah'},0,'BTN 4 / Tolong');A.w('uno.D5','bb.a23');A.w('bb.a25','bb.tn25');
+   A.add('buzzer',at('e',27),{jenis:'pasif'});A.w('uno.D8','bb.a27');A.w('bb.a29','bb.tn29');
+   A.add('lcd',[36,1]);A.w('lcd1.GND','bb.tn15');A.w('lcd1.VCC','bb.tp16');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');PWR(A);},
+ code:`// Papan bicara untuk tuna wicara
+// Kenop = halaman, 4 tombol = 4 kalimat, tahan "Tolong" = darurat.
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int TOMBOL[4] = {2, 3, 4, 5};
+const int NADA[4] = {523, 659, 784, 1047};
+const int BUZZER = 8, LAMPU = 12;
+
+String halaman[3] = {"Kebutuhan", "Perasaan", "Di luar rumah"};
+String kalimat[12] = {
+  "Saya haus", "Saya lapar", "Mau ke toilet", "Tolong saya!",
+  "Terima kasih", "Saya senang", "Saya sakit", "Saya lelah",
+  "Saya tuna wicara", "Bisa ditulis?", "Berapa harga?", "Tolong ulangi"
+};
+
+int halamanSekarang = -1;
+bool darurat = false;
+
+void judul() {
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("Hal " + String(halamanSekarang + 1) + ": " + halaman[halamanSekarang]);
+  lcd.setCursor(0, 1);
+  lcd.print("Pilih tombol 1-4");
+}
+
+void modeDarurat() {
+  darurat = true;
+  lcd.clear();
+  lcd.print("!! DARURAT !!");
+  lcd.setCursor(0, 1);
+  lcd.print("Tolong saya");
+  Serial.println("DARURAT: kirim pesan ke keluarga (simulasi)");
+  // tunggu tombol dilepas dulu
+  while (digitalRead(TOMBOL[3]) == LOW) {
+    delay(10);
+  }
+  int t = 0;
+  while (darurat) {
+    if (t == 0) { digitalWrite(LAMPU, HIGH); tone(BUZZER, 1400); }
+    if (t == 25) { digitalWrite(LAMPU, LOW); tone(BUZZER, 900); }
+    t = (t + 1) % 50;
+    for (int i = 0; i < 4; i++) {
+      if (digitalRead(TOMBOL[i]) == LOW) darurat = false;
+    }
+    delay(10);                     // cek tombol tiap 10 ms supaya tekanan singkat pun terbaca
+  }
+  digitalWrite(LAMPU, LOW);
+  noTone(BUZZER);
+  Serial.println("Darurat dihentikan, ada yang datang.");
+  delay(400);
+  judul();
+}
+
+void setup() {
+  for (int i = 0; i < 4; i++) pinMode(TOMBOL[i], INPUT_PULLUP);
+  pinMode(LAMPU, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  Serial.println("Papan bicara siap. Putar kenop untuk ganti halaman.");
+}
+
+void loop() {
+  int h = analogRead(A0) * 3 / 1024;
+  if (h != halamanSekarang) {
+    halamanSekarang = h;
+    judul();
+  }
+
+  for (int i = 0; i < 4; i++) {
+    if (digitalRead(TOMBOL[i]) == LOW) {
+      unsigned long mulai = millis();
+      String teks = kalimat[halamanSekarang * 4 + i];
+      lcd.clear();
+      lcd.setCursor(0, 0);
+      lcd.print(teks);
+      lcd.setCursor(0, 1);
+      lcd.print("(" + halaman[halamanSekarang] + ")");
+      Serial.println("Pesan: " + teks);
+      tone(BUZZER, NADA[i], 120);
+      delay(150);
+      tone(BUZZER, NADA[i] * 2, 120);
+      while (digitalRead(TOMBOL[i]) == LOW) {
+        if (halamanSekarang == 0 && i == 3 && millis() - mulai > 1000) {
+          modeDarurat();
+          return;
+        }
+        delay(10);
+      }
+    }
+  }
+  delay(20);
+}
+`},
+{id:'etle',nov:'Out of the box',t:'ETLE mini: tilang elektronik di lampu merah',lv:'Lanjutan',d:'Dua sensor di jalan mengukur kecepatan kendaraan dan mendeteksi yang menerobos lampu merah. Saat melanggar, lampu blitz “memotret”, LCD menampilkan nomor tilang, dan Serial Monitor mencetak catatan e-tilang lengkap.',parts:['Arduino Uno','Breadboard (rel daya)','Modul lampu lalu lintas','2 sensor halangan IR','LED putih (blitz kamera) + resistor','Buzzer pasif','LCD 16x2 I2C'],
+ how:['Lampu berjalan dengan millis(), jadi pengukuran sensor tidak pernah terhenti oleh delay.','Kecepatan = jarak antarsensor (5 m) ÷ selisih waktu kedua sensor terhalang. Contoh: 0,25 detik berarti 72 km/jam.','Pelanggaran: melewati garis stop saat merah, atau lebih cepat dari batas 40 km/jam. ETLE sungguhan memakai kamera dan pembaca pelat nomor (ANPR); di sini pelat dibuat acak.','Coba: saat merah, klik IR A lalu cepat-cepat IR stop, lalu klik keduanya lagi untuk mengosongkan. Saat hijau, lakukan pelan-pelan agar tercatat “tertib”.'],
+ ideas:['Tambah servo palang atau pita kejut untuk “mengunci” jalur selama merah di area sekolah.','Simpan catatan pelanggaran ke kartu SD lengkap dengan jam dari modul RTC.','Kirim data ke server agar dasbor kota menunjukkan simpang paling rawan.','Ubah batas kecepatan otomatis saat jam masuk sekolah (zona selamat sekolah).'],
+ build:A=>{A.add('tlight',[33,9],{},0,'TL simpang');A.w('uno.D13','tlight1.R');A.w('uno.D12','tlight1.Y');A.w('uno.D11','tlight1.G');A.w('tlight1.GND','bb.tn8');
+   LEDRES(A,3,'putih','D7');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn12');A.w('lcd1.VCC','bb.tp13');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('ir',[40,40],{},0,'IR A (5 m sebelum)');A.w('ir1.VCC','bb.bp8');A.w('ir1.GND','bb.bn9');A.w('ir1.OUT','uno.D2',null,[[42,43.5],[29.5,43.5],[29.5,7.5],[24,7.5]]);
+   A.add('ir',[48,40],{},0,'IR garis stop');A.w('ir2.VCC','bb.bp16');A.w('ir2.GND','bb.bn17');A.w('ir2.OUT','uno.D3',null,[[50,44.5],[30.5,44.5],[30.5,6.5],[23,6.5]]);PWR(A);},
+ code:`// ETLE mini: tilang elektronik di persimpangan
+// IR A berjarak 5 meter sebelum IR garis stop (keduanya aktif LOW).
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int IR_A = 2, IR_STOP = 3, BLITZ = 7, BUZZER = 8;
+const int MERAH = 13, KUNING = 12, HIJAU = 11;
+const float JARAK_M = 5.0;
+const int BATAS_KMJ = 40;
+
+int fase = 0;                 // 0 hijau, 1 kuning, 2 merah
+unsigned long mulaiFase = 0;
+const unsigned long LAMA[3] = {7000, 2000, 7000};
+
+bool aSebelum = false, stopSebelum = false;
+unsigned long waktuA = 0;
+int nomorTilang = 0, tertib = 0;
+String huruf = "ABCDEFGHJKLMNPRSTUVWZ";
+
+void lampu() {
+  digitalWrite(HIJAU, fase == 0);
+  digitalWrite(KUNING, fase == 1);
+  digitalWrite(MERAH, fase == 2);
+}
+
+String pelatAcak() {
+  String p = "B " + String(random(1000, 9999)) + " ";
+  for (int i = 0; i < 3; i++) p += huruf.charAt(random(huruf.length()));
+  return p;
+}
+
+void potret() {
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(BLITZ, HIGH);
+    delay(40);
+    digitalWrite(BLITZ, LOW);
+    delay(60);
+  }
+}
+
+void catat(int kmj, bool terobos) {
+  bool ngebut = kmj > BATAS_KMJ;
+  if (!terobos && !ngebut) {
+    tertib++;
+    lcd.setCursor(0, 1);
+    lcd.print("Tertib " + String(kmj) + "km/j #" + String(tertib) + "  ");
+    tone(BUZZER, 1500, 40);
+    return;
+  }
+  nomorTilang++;
+  String pelat = pelatAcak();
+  String jenis = terobos ? "TEROBOS MERAH" : "MELEBIHI BATAS";
+  if (terobos && ngebut) jenis = "MERAH + NGEBUT";
+  potret();
+  tone(BUZZER, 600, 300);
+  lcd.clear();
+  lcd.setCursor(0, 0);
+  lcd.print("TILANG #" + String(nomorTilang) + " " + String(kmj) + "km/j");
+  lcd.setCursor(0, 1);
+  lcd.print(pelat);
+  Serial.println("==== E-TILANG #" + String(nomorTilang) + " ====");
+  int dtk = millis() / 1000;
+  Serial.println("Waktu    : detik ke-" + String(dtk));
+  Serial.println("Pelat    : " + pelat + " (hasil baca kamera)");
+  Serial.println("Kecepatan: " + String(kmj) + " km/jam (batas " + String(BATAS_KMJ) + ")");
+  Serial.println("Jenis    : " + jenis);
+  Serial.println("Denda    : maks Rp500.000 (UU 22/2009 pasal 287)");
+  Serial.println("Foto     : 3 bingkai tersimpan");
+}
+
+void setup() {
+  pinMode(IR_A, INPUT);
+  pinMode(IR_STOP, INPUT);
+  pinMode(BLITZ, OUTPUT);
+  pinMode(MERAH, OUTPUT);
+  pinMode(KUNING, OUTPUT);
+  pinMode(HIJAU, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  randomSeed(micros());
+  lcd.print("ETLE aktif");
+  lcd.setCursor(0, 1);
+  lcd.print("Batas 40 km/jam");
+  mulaiFase = millis();
+  lampu();
+}
+
+void loop() {
+  if (millis() - mulaiFase >= LAMA[fase]) {
+    fase = (fase + 1) % 3;
+    mulaiFase = millis();
+    lampu();
+    lcd.setCursor(0, 0);
+    if (fase == 2) lcd.print("MERAH: berhenti ");
+    else if (fase == 0) lcd.print("HIJAU: jalan    ");
+    else lcd.print("KUNING: siap    ");
+  }
+
+  bool a = digitalRead(IR_A) == LOW;
+  bool s = digitalRead(IR_STOP) == LOW;
+
+  if (a && !aSebelum) waktuA = millis();          // kendaraan masuk zona ukur
+  if (s && !stopSebelum && waktuA > 0) {          // kendaraan melewati garis stop
+    float detik = (millis() - waktuA) / 1000.0;
+    if (detik < 0.05) detik = 0.05;
+    int kmj = JARAK_M / detik * 3.6;
+    catat(kmj, fase == 2);
+    waktuA = 0;
+  }
+  aSebelum = a;
+  stopSebelum = s;
+  delay(5);
+}
+`},
+{id:'kompor',nov:'Alat bantu harian',t:'Penjaga kompor lupa dimatikan',lv:'Menengah',d:'Kompor menyala tapi dapur kosong terlalu lama? Alat ini mengingatkan, lalu membunyikan alarm, dan akhirnya servo memutar kenop gas ke posisi mati. Ide sederhana yang bisa mencegah kebakaran rumah.',parts:['Arduino Uno','Breadboard (rel daya)','Sensor api','Sensor gerak PIR','Servo (pemutar kenop)','2 LED + resistor','Tombol','Buzzer pasif','LCD 16x2 I2C'],
+ how:['Sensor api tahu kompor menyala, PIR tahu ada orang di dapur. Yang dihitung adalah lama kompor menyala tanpa orang.','Waktu dipercepat untuk simulasi: 1 detik = 1 menit. Menit ke-5 mulai mengingatkan, menit ke-10 alarm, menit ke-15 servo memutar kenop gas ke posisi mati.','Gerakan di dapur atau tombol “Saya masih masak” mengulang hitungan.','Coba: klik sensor api (menyala), jangan klik PIR, lalu tunggu 15 detik.'],
+ ideas:['Tambah sensor gas MQ-2 untuk mematikan kompor saat ada kebocoran.','Kirim pesan ke HP anggota keluarga lain sebelum servo bertindak.','Tambah sensor suhu panci untuk peringatan air mendidih atau masakan gosong.','Catat lama memasak per hari untuk menghitung pemakaian gas.'],
+ build:A=>{LEDRES(A,3,'oranye','D12');LEDRES(A,7,'merah','D11');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('button',at('e',24),{cap:'hijau'},0,'BTN masih masak');A.w('uno.D4','bb.a24');A.w('bb.a26','bb.tn26');
+   A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn15');A.w('lcd1.VCC','bb.tp16');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('flame',[36,40],{},0,'API kompor');A.w('flame1.VCC','bb.bp4');A.w('flame1.GND','bb.bn5');A.w('flame1.DO','uno.D2',null,[[38,43.5],[29.5,43.5],[29.5,7.5],[24,7.5]]);
+   A.add('pir',[44,40],{},0,'PIR dapur');A.w('pir1.VCC','bb.bp12');A.w('pir1.GND','bb.bn14');A.w('pir1.OUT','uno.D3',null,[[45,44.5],[30.5,44.5],[30.5,6.5],[23,6.5]]);
+   A.add('servo',[52,40],{},0,'SERVO kenop gas');A.w('servo1.GND','bb.bn20');A.w('servo1.VCC','bb.bp21');A.w('servo1.SIG','uno.D9',null,[[54,45.5],[31,45.5],[31,8.5],[16,8.5]]);PWR(A);},
+ code:`// Penjaga kompor lupa dimatikan
+// Simulasi dipercepat: 1 detik = 1 menit.
+#include <Servo.h>
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+Servo kenop;
+
+const int API = 2, PIR = 3, TOMBOL = 4, BUZZER = 8;
+const int LAMPU_KOMPOR = 12, LAMPU_BAHAYA = 11;
+const int MENIT_INGAT = 5, MENIT_ALARM = 10, MENIT_MATI = 15;
+
+unsigned long terakhirAdaOrang = 0;
+unsigned long mulaiMasak = 0;
+bool gasDitutup = false;
+int menitSebelum = -1;
+
+void setup() {
+  pinMode(API, INPUT);
+  pinMode(PIR, INPUT);
+  pinMode(TOMBOL, INPUT_PULLUP);
+  pinMode(LAMPU_KOMPOR, OUTPUT);
+  pinMode(LAMPU_BAHAYA, OUTPUT);
+  kenop.attach(9);
+  kenop.write(0);              // 0 = kenop terbuka, 90 = posisi mati
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  lcd.print("Penjaga kompor");
+  terakhirAdaOrang = millis();
+}
+
+void loop() {
+  bool apiMenyala = digitalRead(API) == LOW;
+  bool adaOrang = digitalRead(PIR) == HIGH || digitalRead(TOMBOL) == LOW;
+  digitalWrite(LAMPU_KOMPOR, apiMenyala);
+
+  if (adaOrang) {
+    terakhirAdaOrang = millis();
+    if (gasDitutup && !apiMenyala) {
+      gasDitutup = false;
+      kenop.write(0);
+      Serial.println("Ada orang. Kenop dikembalikan, kompor boleh dinyalakan lagi.");
+    }
+  }
+
+  if (!apiMenyala) {
+    mulaiMasak = 0;
+    terakhirAdaOrang = millis();
+    digitalWrite(LAMPU_BAHAYA, LOW);
+    noTone(BUZZER);
+    lcd.setCursor(0, 0);
+    lcd.print(gasDitutup ? "Gas DITUTUP     " : "Kompor mati     ");
+    lcd.setCursor(0, 1);
+    lcd.print(gasDitutup ? "Cek dapur ya    " : "Dapur aman      ");
+    menitSebelum = -1;
+    delay(100);
+    return;
+  }
+
+  if (mulaiMasak == 0) {
+    mulaiMasak = millis();
+    Serial.println("Kompor menyala.");
+  }
+  int menitKosong = (millis() - terakhirAdaOrang) / 1000;   // 1 detik = 1 menit
+  int menitMasak = (millis() - mulaiMasak) / 1000;
+
+  lcd.setCursor(0, 0);
+  lcd.print("Masak " + String(menitMasak) + " mnt      ");
+  lcd.setCursor(0, 1);
+  if (adaOrang) lcd.print("Ada orang :)    ");
+  else lcd.print("Kosong " + String(menitKosong) + " mnt     ");
+
+  if (menitKosong != menitSebelum) {
+    menitSebelum = menitKosong;
+    if (menitKosong >= MENIT_MATI && !gasDitutup) {
+      gasDitutup = true;
+      kenop.write(90);
+      Serial.println("Menit " + String(menitKosong) + ": tidak ada orang. Kenop gas DIPUTAR KE MATI.");
+      Serial.println("(Di simulasi, klik sensor api untuk meniru api padam.)");
+    } else if (menitKosong >= MENIT_ALARM) {
+      Serial.println("Menit " + String(menitKosong) + ": ALARM, dapur kosong!");
+    } else if (menitKosong == MENIT_INGAT) {
+      Serial.println("Menit 5: pengingat, kompor masih menyala.");
+    }
+  }
+
+  if (menitKosong >= MENIT_ALARM) {
+    digitalWrite(LAMPU_BAHAYA, HIGH);
+    tone(BUZZER, 1800, 150);
+    delay(200);
+    digitalWrite(LAMPU_BAHAYA, LOW);
+    delay(150);
+  } else if (menitKosong >= MENIT_INGAT) {
+    int setengah = millis() / 500;
+    digitalWrite(LAMPU_BAHAYA, setengah % 2);
+    if (setengah % 4 == 0) tone(BUZZER, 1200, 60);
+    delay(50);
+  } else {
+    digitalWrite(LAMPU_BAHAYA, LOW);
+    delay(50);
+  }
+}
+`},
 {id:'lift',nov:'Out of the box',t:'Lift 3 lantai dengan algoritma antrean',lv:'Lanjutan',d:'Miniatur lift: tombol di tiap lantai, 7-segment menunjukkan posisi, servo membuka pintu, dan bunyi “ding”. Lift memakai algoritma SCAN seperti lift sungguhan: terus searah selama masih ada panggilan di depan.',parts:['Arduino Uno','Breadboard (rel daya)','7-segment','3 tombol','Servo (pintu)','Buzzer pasif'],
  how:['Panggilan disimpan di array bool panggil[3], jadi beberapa tombol bisa ditekan sekaligus.','Algoritma SCAN: lift terus naik selama ada panggilan di atas, baru berbalik turun. Ini mencegah lift bolak-balik tanpa henti.','Fungsi tunggu() tetap membaca tombol saat lift bergerak atau pintu terbuka.','Coba: tekan tombol lantai 3, lalu cepat-cepat tombol lantai 2. Lift berhenti dulu di lantai 2 dalam perjalanan naik.'],
  ideas:['Tambah tombol di dalam kabin dan tombol buka pintu.','Tambah sensor IR di pintu supaya pintu tidak menutup jika ada orang.','Hitung total jarak tempuh lift lalu bandingkan algoritma SCAN dengan “siapa cepat dia dapat”.','Mode hemat energi: lift parkir di lantai yang paling sering dipanggil.'],
