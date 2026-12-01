@@ -1,0 +1,38 @@
+# IoT
+
+## Lab Rangkai Arduino
+
+Simulator Arduino berbasis web untuk belajar merakit komponen di breadboard, menulis kode Arduino (C/C++), dan menjalankannya langsung di browser. Tidak perlu instalasi atau server: semuanya ada dalam satu file statis, [`arduino-simulator/index.html`](arduino-simulator/index.html).
+
+### Fitur
+
+- Lebih dari 30 komponen yang bisa dicari: LED, LED RGB, modul lampu lalu lintas, tombol, saklar, potensiometer, sensor (LDR, LM35, DHT11, HC-SR04, PIR, IR, kelembapan tanah, gas MQ-2, api, suara), LCD 16x2 I2C, 7-segment, buzzer, servo, motor DC, relay, dan resistor.
+- Breadboard dengan sambungan seperti aslinya (kolom a–e, f–j, dan rel + / −). Arahkan kursor ke pin untuk melihat semua titik yang tersambung.
+- Kode Arduino asli dengan Serial Monitor, serta dukungan `Servo`, `LiquidCrystal_I2C`, `DHT`, `tone`, `pulseIn`, dan `millis`.
+- Pemeriksa rangkaian: LED tanpa resistor, korsleting, modul belum dapat daya, dan pin mengambang.
+- 13 contoh proyek, termasuk 4 proyek lanjutan dengan ide baru:
+  - Zebra cross cerdas untuk lansia
+  - Persimpangan adaptif + prioritas ambulans
+  - Peringatan dini banjir + pintu air
+  - Brankas kombinasi dengan dial putar
+  - Lampu lalu lintas + tombol penyeberang, persimpangan pintar 2 arah, sensor parkir, lampu tidur otomatis, palang parkir, penghitung 7-segment, monitor suhu + kipas, alarm PIR, dan LED berkedip.
+
+Simulasi memakai model logika sederhana (HIGH, LOW, PWM, tegangan modul), bukan perhitungan arus yang presisi. Cocok untuk belajar merakit dan memprogram. Tetap uji rangkaian di perangkat asli sebelum dipakai sungguhan.
+
+### Menjalankan secara lokal
+
+Buka `arduino-simulator/index.html` langsung di browser, atau jalankan server statis:
+
+```bash
+python3 -m http.server 8000
+# lalu buka http://localhost:8000/
+```
+
+### Publikasi dengan GitHub Pages
+
+1. Buka **Settings → Pages** di repositori ini.
+2. Pada **Build and deployment**, pilih **Deploy from a branch**.
+3. Pilih branch `main` dan folder `/ (root)`, lalu **Save**.
+4. Setelah beberapa menit, simulator tersedia di `https://uncletan-oss.github.io/IoT/` (halaman utama langsung membuka simulator).
+
+File `.nojekyll` sudah disertakan agar GitHub Pages menyajikan file apa adanya.
