@@ -6,15 +6,15 @@
 <meta name="description" content="Simulator Arduino berbasis web untuk belajar merakit komponen di breadboard, menulis kode, dan menjalankan contoh proyek.">
 <title>Lab Rangkai Arduino</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&display=swap" rel="stylesheet">
 <style>
-/* VOICE everyday learning tool, hands-on and friendly
-   IDEA a hobbyist's workbench: green cutting mat, breadboard, jumper wires
-   PICTURE the live workbench canvas with the board, breadboard and parts working
-   COLOUR graphite chrome, cutting-mat green, signal orange accent, run green
-   TYPE IBM Plex Sans for UI + IBM Plex Mono for code and pin labels
-   LAYOUT laptop: parts library | workbench | code/serial/info; phone: workbench then tabbed panel */
-:root{color-scheme:light dark;--bg:light-dark(#f6f5f1,#121417);--panel:light-dark(#ffffff,#1a1d21);--ink:light-dark(#16191d,#e9ebee);--mute:light-dark(#5d646d,#9aa3ad);--line:light-dark(#e1dfd8,#2c3137);--soft:light-dark(#f0eee8,#22262b);--acc:#ff6a2b;--go:#17a35e;--stop:#e0412f;--chrome:#16191d;--mat:#1f5547;--matl:#2a6a59;--code:light-dark(#fbfaf7,#15181b)}
+/* VOICE everyday learning tool, a lab notebook on the bench
+   IDEA a robotics lab manual: warm paper, numbered sections, parts laid out on a drafting table
+   PICTURE the live workbench (top view or tilted 3/4 view) with board, breadboard and parts working
+   COLOUR warm paper cream ground, dark ink, signal orange accent, run green, teal board
+   TYPE Space Grotesk for titles + IBM Plex Sans for UI + IBM Plex Mono for code and pin labels
+   LAYOUT laptop: parts library | workbench | numbered code/serial/info/guide panel; phone: workbench then tabbed panel */
+:root{color-scheme:light dark;--bg:light-dark(#efe7d8,#16130f);--panel:light-dark(#f8f3e9,#1f1b16);--ink:light-dark(#1f1a14,#efe6d6);--mute:light-dark(#6d6352,#a99d89);--line:light-dark(#d9ccb5,#3a3329);--soft:light-dark(#ebe1cf,#2a241c);--acc:#e4572e;--go:#1f9d55;--stop:#d6452c;--mat:light-dark(#e4d9c4,#1c1914);--dot:light-dark(#c9b99c,#3a3328);--dot2:light-dark(#b9a684,#4a4134);--code:light-dark(#fbf7ef,#1a1712)}
 :root[data-theme=light]{color-scheme:light}
 :root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
@@ -23,22 +23,22 @@ html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.5 "IBM Plex Sans",system-ui,sans-serif;overflow:hidden}
 button,input,select,textarea{font:inherit;color:inherit}
 .app{display:grid;grid-template-rows:auto minmax(0,1fr);height:100%}
-.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;background:var(--chrome);color:#f2f3f5;padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
+.top{display:flex;align-items:center;gap:10px 14px;flex-wrap:wrap;background:var(--bg);color:var(--ink);border-bottom:1px solid var(--line);padding:8px max(16px,env(safe-area-inset-right,0px)) 8px max(16px,env(safe-area-inset-left,0px));padding-top:calc(8px + env(safe-area-inset-top,0px))}
 .brand{display:flex;align-items:center;gap:10px;margin-right:auto}
-.brand h1{font-size:17px;line-height:1.1;margin:0;letter-spacing:-.01em;font-weight:700}
-.brand small{display:block;color:#9aa3ad;font-size:12px}
+.brand h1{font:700 21px/1.05 "Space Grotesk",system-ui,sans-serif;margin:0;letter-spacing:-.02em}
+.brand small{display:block;color:var(--mute);font-size:12.5px}
 .acts{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.btn{display:inline-flex;align-items:center;gap:6px;height:36px;padding:0 12px;border-radius:8px;border:1px solid #3a4048;background:#23272d;color:#f2f3f5;cursor:pointer;font-weight:500;white-space:nowrap}
-.btn:hover{background:#2d3239}
+.btn{display:inline-flex;align-items:center;gap:6px;height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer;font-weight:600;white-space:nowrap}
+.btn:hover{border-color:var(--ink)}
 .btn:focus-visible,.ib:focus-visible,.tab:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
 .btn.run{background:var(--go);border-color:var(--go);color:#fff;font-weight:600}
 .btn.run.on{background:var(--stop);border-color:var(--stop)}
-.btn.ex{background:var(--acc);border-color:var(--acc);color:#1b0f08;font-weight:600}
-.ib{width:36px;height:36px;display:inline-grid;place-items:center;border-radius:8px;border:1px solid #3a4048;background:#23272d;color:#e9ebee;cursor:pointer}
-.ib:hover{background:#2d3239}
+.btn.ex{background:var(--ink);border-color:var(--ink);color:var(--bg);font-weight:600}
+.ib{width:38px;height:38px;display:inline-grid;place-items:center;border-radius:999px;border:1px solid var(--line);background:var(--panel);color:var(--ink);cursor:pointer}
+.ib:hover{border-color:var(--ink)}
 .ib[aria-pressed=false]{opacity:.55}
-.status{font:500 12px "IBM Plex Mono",monospace;color:#c9ced4;padding:0 8px;white-space:nowrap}
-.status b{color:#7be3a6;font-weight:600}
+.status{font:500 12px "IBM Plex Mono",monospace;color:var(--mute);padding:0 8px;white-space:nowrap}
+.status b{color:var(--go);font-weight:600}
 .badge{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 6px;border-radius:10px;background:#ffcf3d;color:#241a00;font:600 12px "IBM Plex Mono",monospace}
 .badge.err{background:var(--stop);color:#fff}
 main{display:grid;grid-template-columns:250px minmax(0,1fr) 400px;min-height:0}
@@ -53,22 +53,29 @@ main{display:grid;grid-template-columns:250px minmax(0,1fr) 400px;min-height:0}
 .lcat{font-size:12px;font-weight:600;color:var(--mute);margin:12px 6px 4px}
 .item{display:grid;grid-template-columns:44px minmax(0,1fr);gap:10px;align-items:center;padding:6px;border-radius:8px;cursor:grab;border:1px solid transparent;width:100%;text-align:left;background:none}
 .item:hover{background:var(--soft);border-color:var(--line)}
-.item svg{width:44px;height:40px;background:var(--mat);border-radius:6px}
+.item svg{width:44px;height:40px;background:var(--mat);border-radius:8px;border:1px solid var(--line)}
 .item b{display:block;font-weight:500;font-size:13.5px;line-height:1.25}
 .item span{display:block;font-size:12px;color:var(--mute);line-height:1.3;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .empty{color:var(--mute);padding:16px 8px;font-size:13px}
-.stage{position:relative;min-height:0;background:var(--mat);overflow:hidden}
+.stage{position:relative;min-height:0;background:radial-gradient(120% 90% at 50% 40%,var(--mat),color-mix(in srgb,var(--mat) 82%,var(--ink)));overflow:hidden;perspective:1500px}
+#cv{transition:transform .5s cubic-bezier(.2,.7,.2,1)}
+.stage.v3d #cv{transform:rotateX(42deg) scale(.92);transform-origin:50% 62%}
+.stage.v3d #bgrect{opacity:.6}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:999px;background:var(--panel);padding:3px;margin-right:4px}
+.seg button{border:0;background:none;border-radius:999px;padding:0 12px;height:30px;cursor:pointer;font-weight:600;color:var(--mute)}
+.seg button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.sndban{position:absolute;top:12px;left:50%;transform:translateX(-50%);z-index:6;border:0;border-radius:999px;background:var(--acc);color:#fff;font-weight:600;padding:9px 16px;cursor:pointer;box-shadow:0 6px 18px rgba(0,0,0,.18);max-width:calc(100% - 32px)}
 #cv{position:absolute;inset:0;width:100%;height:100%;touch-action:none;display:block;cursor:default}
 #cv.panning{cursor:grabbing}
-.hint{position:absolute;left:12px;bottom:12px;right:120px;pointer-events:none;color:#e6f2ee;font-size:12.5px;text-shadow:0 1px 2px rgba(0,0,0,.5)}
-.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px}
-.zoom .ib{background:rgba(22,25,29,.85)}
+.hint{position:absolute;left:16px;bottom:16px;right:260px;pointer-events:none;color:var(--mute);font-size:12.5px}
+.zoom{position:absolute;right:12px;bottom:12px;display:flex;gap:6px;align-items:center}
 .tip{position:absolute;pointer-events:none;background:#101215;color:#f2f3f5;border-radius:8px;padding:8px 10px;font-size:12.5px;max-width:260px;box-shadow:0 4px 14px rgba(0,0,0,.3);z-index:5}
 .tip b{font-family:"IBM Plex Mono",monospace}
 .tip i{display:block;font-style:normal;color:#aab3bd;margin-top:2px}
 .side{border-left:1px solid var(--line);background:var(--panel);display:grid;grid-template-rows:auto minmax(0,1fr);min-height:0}
 .tabs{display:flex;border-bottom:1px solid var(--line);padding:0 8px;overflow-x:auto}
-.tab{border:0;background:none;padding:12px 12px 10px;cursor:pointer;color:var(--mute);font-weight:500;border-bottom:2px solid transparent;white-space:nowrap}
+.tab{border:0;background:none;padding:12px 10px 10px;cursor:pointer;color:var(--mute);font-weight:600;border-bottom:2px solid transparent;white-space:nowrap}
+.tab .tn{font:500 11px "IBM Plex Mono",monospace;color:var(--acc);margin-right:5px}
 .tab[aria-selected=true]{color:var(--ink);border-bottom-color:var(--acc)}
 .tab-lib{display:none}
 .pane{min-height:0;display:none;overflow:auto}
@@ -88,7 +95,7 @@ main{display:grid;grid-template-columns:250px minmax(0,1fr) 400px;min-height:0}
 .pbtn:hover{border-color:var(--mute)}
 .pbtn.danger{color:var(--stop)}
 .info{padding:16px}
-.info h2{font-size:20px;line-height:1.2;margin:0 0 4px;letter-spacing:-.01em}
+.info h2{font:700 24px/1.12 "Space Grotesk",system-ui,sans-serif;margin:0 0 6px;letter-spacing:-.02em}
 .info h3{font-size:14px;margin:18px 0 6px}
 .info p{margin:0 0 8px}
 .info .lead{color:var(--mute)}
@@ -119,7 +126,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .modal{position:fixed;inset:0;background:rgba(10,12,14,.55);display:grid;place-items:center;z-index:20;padding:16px}
 .mbox{background:var(--panel);border-radius:14px;max-width:980px;width:100%;max-height:min(88vh,860px);overflow:auto;padding:20px max(16px,2vw) 24px;box-shadow:0 20px 60px rgba(0,0,0,.35)}
 .mhead{display:flex;justify-content:space-between;align-items:start;gap:12px;margin-bottom:12px}
-.mhead h2{margin:0;font-size:24px;letter-spacing:-.02em;line-height:1.15}
+.mhead h2{margin:0;font:700 30px/1.1 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.02em}
 .mhead p{margin:4px 0 0;color:var(--mute)}
 .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:12px}
 .card{text-align:left;border:1px solid var(--line);border-radius:12px;padding:0;background:var(--bg);cursor:pointer;overflow:hidden;display:flex;flex-direction:column}
@@ -127,7 +134,7 @@ input[type=range]{width:100%;accent-color:var(--acc);height:28px}
 .card .thumb{height:90px;background:var(--mat);display:flex;align-items:center;justify-content:center;gap:4px;padding:8px}
 .card .thumb svg{height:74px;width:auto;max-width:30%}
 .card .cb{padding:10px 12px 12px}
-.card h3{margin:0 0 2px;font-size:15.5px;line-height:1.25}
+.card h3{margin:0 0 2px;font:600 17px/1.2 "Space Grotesk",system-ui,sans-serif;letter-spacing:-.01em}
 .card .lv{font-size:12px;color:var(--acc);font-weight:600}
 .nov{display:inline-block;margin-left:6px;padding:0 7px;border-radius:9px;background:var(--ink);color:var(--panel);font-size:11px;font-weight:600}
 .card p{margin:4px 0 0;font-size:13px;color:var(--mute)}
@@ -146,6 +153,7 @@ svg text{font-family:"IBM Plex Mono",monospace}
 .whit{fill:none;stroke:transparent;stroke-width:12;cursor:pointer;stroke-linecap:round}
 .hl{fill:none;stroke:#7dffb2;stroke-width:2;pointer-events:none}
 @media (max-width:1100px){main{grid-template-columns:220px minmax(0,1fr) 340px}}
+@media (max-width:1250px){.hint{display:none}}
 @media (max-width:900px){
   body{overflow:auto}
   main{grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(300px,52vh) minmax(420px,1fr)}
@@ -189,10 +197,10 @@ svg text{font-family:"IBM Plex Mono",monospace}
     <section class="stage" id="stage">
       <svg id="cv" xmlns="http://www.w3.org/2000/svg">
         <defs>
-          <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><path d="M16 0H0V16" fill="none" stroke="#2a6a59" stroke-width=".6"/></pattern>
-          <pattern id="grid5" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#grid)"/><path d="M80 0H0V80" fill="none" stroke="#37806c" stroke-width="1"/></pattern>
+          <pattern id="grid" width="16" height="16" patternUnits="userSpaceOnUse"><circle cx="0" cy="0" r="1" style="fill:var(--dot)"/><circle cx="16" cy="0" r="1" style="fill:var(--dot)"/><circle cx="0" cy="16" r="1" style="fill:var(--dot)"/><circle cx="16" cy="16" r="1" style="fill:var(--dot)"/></pattern>
+          <pattern id="grid5" width="80" height="80" patternUnits="userSpaceOnUse"><rect width="80" height="80" fill="url(#grid)"/><path d="M80 0H0V80" fill="none" style="stroke:var(--dot)" stroke-width=".6" stroke-dasharray="2 4"/><circle cx="0" cy="0" r="1.8" style="fill:var(--dot2)"/></pattern>
           <filter id="glow" x="-1" y="-1" width="3" height="3"><feGaussianBlur stdDeviation="5"/></filter>
-          <filter id="sh" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".35"/></filter>
+          <filter id="sh" x="-.2" y="-.2" width="1.4" height="1.5"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#3b2a12" flood-opacity=".28"/></filter>
         </defs>
         <g id="world">
           <rect x="-4000" y="-4000" width="8000" height="8000" fill="url(#grid5)" id="bgrect"/>
@@ -201,19 +209,21 @@ svg text{font-family:"IBM Plex Mono",monospace}
       </svg>
       <div class="hint" id="hint"></div>
       <div class="zoom">
+        <div class="seg" role="group" aria-label="Sudut pandang"><button id="vTop" aria-pressed="true">Atas</button><button id="v3d" aria-pressed="false">3/4</button></div>
         <button class="ib" id="zIn" aria-label="Perbesar">+</button>
         <button class="ib" id="zOut" aria-label="Perkecil">−</button>
         <button class="ib" id="zFit" aria-label="Pas layar" title="Pas layar"><svg width="16" height="16" viewBox="0 0 16 16"><path d="M2 6V2h4M10 2h4v4M14 10v4h-4M6 14H2v-4" fill="none" stroke="currentColor" stroke-width="1.6"/></svg></button>
       </div>
       <div class="tip" id="tip" hidden></div>
+      <button class="sndban" id="sndBan" hidden>Suara belum aktif. Klik di sini untuk menyalakan suara buzzer.</button>
     </section>
     <section class="side">
       <nav class="tabs" role="tablist">
-        <button class="tab tab-lib" data-t="lib" role="tab">Komponen</button>
-        <button class="tab" data-t="code" role="tab">Kode</button>
-        <button class="tab" data-t="ser" role="tab">Serial</button>
-        <button class="tab" data-t="info" role="tab">Info <span id="tabBadge"></span></button>
-        <button class="tab" data-t="guide" role="tab">Panduan</button>
+        <button class="tab tab-lib" data-t="lib" role="tab"><span class="tn">00</span>Komponen</button>
+        <button class="tab" data-t="code" role="tab"><span class="tn">01</span>Kode</button>
+        <button class="tab" data-t="ser" role="tab"><span class="tn">02</span>Serial</button>
+        <button class="tab" data-t="info" role="tab"><span class="tn">03</span>Info <span id="tabBadge"></span></button>
+        <button class="tab" data-t="guide" role="tab"><span class="tn">04</span>Panduan</button>
       </nav>
       <div style="min-height:0;display:grid">
         <div class="pane" id="p-lib"></div>
@@ -234,7 +244,7 @@ svg text{font-family:"IBM Plex Mono",monospace}
 
 <div class="modal" id="exModal" hidden>
   <div class="mbox" role="dialog" aria-label="Contoh proyek">
-    <div class="mhead"><div><h2>Contoh proyek siap jalan</h2><p>Pilih satu, rangkaian dan kodenya langsung terpasang. Empat yang pertama adalah proyek tingkat lanjut dengan ide baru. Setelah itu ubah, bongkar, dan kembangkan sesukamu.</p></div><button class="pbtn" id="exClose">Tutup</button></div>
+    <div class="mhead"><div><h2>Contoh proyek siap jalan</h2><p>Pilih satu, rangkaian dan kodenya langsung terpasang. Proyek berlabel Out of the box dan Ide baru adalah ide yang jarang ada di tutorial Arduino biasa. Setelah itu ubah, bongkar, dan kembangkan sesukamu.</p></div><button class="pbtn" id="exClose">Tutup</button></div>
     <div class="cards" id="cards"></div>
   </div>
 </div>
@@ -306,7 +316,7 @@ uno:{name:'Arduino Uno R3',pre:'UNO',pins:UNO_PINS,box:[-16,-2,466,340],
     return s;}},
 bb:{name:'Breadboard',pre:'BB',pins:BBPINS,box:[0,0,496,304],inner:()=>BBINNER,
   pd:{},
-  draw(){if(DEF.bb._c)return DEF.bb._c;let s=`<rect x="0" y="0" width="496" height="304" rx="8" fill="#f1eee6" stroke="#cfc9bb" filter="url(#sh)"/><rect x="8" y="${9.2*G}" width="480" height="${1.6*G}" fill="#e2ddd0"/>`;
+  draw(){if(DEF.bb._c)return DEF.bb._c;let s=`<rect x="0" y="0" width="496" height="304" rx="8" fill="#fbf9f4" stroke="#c9bfab" filter="url(#sh)"/><rect x="8" y="${9.2*G}" width="480" height="${1.6*G}" fill="#e2ddd0"/>`;
     for(const y of [0.35,16.35])s+=`<line x1="12" y1="${y*G}" x2="484" y2="${y*G}" stroke="#e23b3b" stroke-width="1.6"/>`;
     for(const y of [2.65,18.65])s+=`<line x1="12" y1="${y*G}" x2="484" y2="${y*G}" stroke="#2f6fe0" stroke-width="1.6"/>`;
     s+=`<text x="490" y="${1*G+3}" font-size="9" fill="#e23b3b" text-anchor="end">+</text><text x="490" y="${2*G+3}" font-size="9" fill="#2f6fe0" text-anchor="end">−</text><text x="490" y="${17*G+3}" font-size="9" fill="#e23b3b" text-anchor="end">+</text><text x="490" y="${18*G+3}" font-size="9" fill="#2f6fe0" text-anchor="end">−</text>`;
@@ -395,8 +405,8 @@ flame:{name:'Sensor api',pre:'API',pins:[['VCC',0,0],['GND',1,0],['DO',2,0]],box
   draw(c,st){return modBody(['VCC','GND','DO'],{w:52,h:40,pow:st.pw})+`<line x1="16" y1="-40" x2="16" y2="-50" class="leg"/><path d="M10 -50h12v-6a6 6 0 0 0-12 0z" fill="#1b1b1b"/>`+(c.p.fire?`<path d="M16 -88c8 8 10 14 4 22 2-6-2-9-4-10 0 4-6 6-6 12-6-10 4-16 6-24z" fill="#ff7a1f"/>`:'')+valTxt(16,c.p.fire?-90:-62,c.p.fire?'API!':'aman');}},
 sound:{name:'Sensor suara',pre:'MIC',pins:[['VCC',0,0],['GND',1,0],['AO',2,0]],box:[-12,-70,56,80],p:{level:20},pw:['VCC','GND'],
   pd:{VCC:'Ke 5V',GND:'Ke GND',AO:'Analog: makin keras makin besar'},
-  ui:[{k:'level',t:'rng',l:'Kerasnya suara',min:0,max:100,u:'%'}],
-  out(c,L,ok){return ok?{AO:c.p.level/100*5}:null},
+  ui:[{k:'level',t:'rng',l:'Kerasnya suara',min:0,max:100,u:'%'}],tapHint:1,
+  out(c,L,ok){const sp=performance.now()-(c._spike||0)<150;return ok?{AO:(sp?100:c.p.level)/100*5}:null},
   draw(c,st){return modBody(['VCC','GND','AO'],{w:52,h:36,pow:st.pw})+`<circle cx="16" cy="-50" r="13" fill="#c6ccd2" stroke="#7d868f"/><circle cx="16" cy="-50" r="8" fill="#2b2b2b"/>`+valTxt(16,-66,c.p.level+'%');}},
 lcd:{name:'LCD 16x2 I2C',pre:'LCD',pins:[['GND',0,0],['VCC',0,1],['SDA',0,2],['SCL',0,3]],box:[-8,-30,318,128],pw:['VCC','GND'],
   pd:{GND:'Ke GND',VCC:'Ke 5V',SDA:'Data I2C ke A4 / SDA',SCL:'Clock I2C ke A5 / SCL'},
@@ -502,7 +512,7 @@ function renderLib(){const q=$('#q').value.trim().toLowerCase();const words=q.sp
 /* ---------- state ---------- */
 let S={comps:[],wires:[],code:'',ex:null};
 let SEL=null; // {k:'c'|'w', id}
-let VIEW={x:0,y:0,z:1};
+let VIEW={x:0,y:0,z:1};let VIEW3D=false;
 const HW={mode:[],out:[],tone:[],servo:{},lcd:null,txAt:0};
 const RUN={on:false,tok:0,t0:0};
 let topoVer=0,outVer=0,propVer=0;
@@ -620,6 +630,8 @@ function renderInfo(){const el=$('#info');
       if(u.t==='tog')h+=`<label class="tg"><input type="checkbox" id="u_${u.k}" data-k="${u.k}" ${v?'checked':''}>${u.l}</label>`;}
     if(d.press)h+=`<p class="lead">Saat simulasi berjalan, tekan dan tahan tombol di kanvas.</p>`;
     if(d.toggle)h+=`<p class="lead">Saat simulasi berjalan, klik modul di kanvas untuk mengubah keadaannya.</p>`;
+    if(d.tapHint)h+=`<p class="lead">Saat simulasi berjalan, klik sensor ini untuk membuat bunyi “tok” (tepuk/ketukan) sesaat.</p>`;
+    if((d.ui||[]).some(u=>u.t==='rng'))h+=`<p class="lead">Tips: saat simulasi berjalan, gulir mouse di atas komponen untuk mengubah nilainya.</p>`;
     if(c.type!=='bb'){const N=nets();h+=`<h3>Pin dan sambungannya</h3><div style="overflow-x:auto"><table class="pins">`+d.pins.filter(p=>c.type!=='uno'||!['IOREF','RESET','AREF'].includes(p[0])).map(p=>{const ref=c.id+'.'+p[0];const r=N.root(ref);const others=(N.mem.get(r)||[]).filter(x=>x!==ref&&N.info.get(x).c.type!=='bb').map(refLabel);
       return `<tr><td>${esc(c.type==='uno'?unoLab(p[0]):p[0])}</td><td>${esc((d.pd&&d.pd[p[0]])||(c.type==='uno'?pinDesc(p[0]):''))}<br><span style="color:var(--mute)">${others.length?'Terhubung: '+esc(others.slice(0,6).join(', '))+(others.length>6?'…':''):'Belum terhubung'}</span></td></tr>`;}).join('')+`</table></div>`;}
     h+=`<div class="row">${c.type!=='uno'&&c.type!=='bb'?'<button class="pbtn" id="iRot">Putar 90°</button>':''}<button class="pbtn" id="iDup">Duplikat</button><button class="pbtn danger" id="iDel">Hapus</button></div>`;
@@ -654,7 +666,7 @@ function addComp(i,x,y){const l=LIB[i];if(l[1]==='uno'&&UNO()){flash('Sudah ada 
 /* ---------- interaction ---------- */
 let wiring=null,drag=null,pan=null,pressC=null;const PTR=new Map();let pinch=null;
 function toWorld(ev){const r=cv.getBoundingClientRect();return [(ev.clientX-r.left-VIEW.x)/VIEW.z/G,(ev.clientY-r.top-VIEW.y)/VIEW.z/G];}
-function setHint(){const h=$('#hint');if(wiring)h.textContent='Klik pin tujuan untuk menyambung kabel. Klik area kosong untuk membuat belokan. Esc untuk batal.';else if(RUN.on)h.textContent='Simulasi berjalan. Tekan tombol, klik sensor, atau ubah nilai sensor di tab Info.';else h.textContent='Seret komponen ke kanvas. Klik pin untuk menarik kabel. Gulir untuk zoom, seret area kosong untuk menggeser.';cv.classList.toggle('wiring',!!wiring);}
+function setHint(){const h=$('#hint');if(VIEW3D)h.textContent='Tampilan 3/4. Tombol dan sensor tetap bisa diklik saat simulasi berjalan. Pilih “Atas” untuk merakit.';else if(wiring)h.textContent='Klik pin tujuan untuk menyambung kabel. Klik area kosong untuk membuat belokan. Esc untuk batal.';else if(RUN.on)h.textContent='Simulasi berjalan. Tekan tombol, klik sensor, atau ubah nilai sensor di tab Info.';else h.textContent='Seret komponen ke kanvas. Klik pin untuk menarik kabel. Gulir untuk zoom, seret area kosong untuk menggeser.';cv.classList.toggle('wiring',!!wiring);}
 function autoColor(a,b){const t=r=>{const [id,p]=r.split('.');return p;};const n=[t(a),t(b)];if(n.some(p=>/^(5V|VCC|\+VS|VIN|3V3|tp\d+|bp\d+|\+)$/.test(p)))return '#e0312b';if(n.some(p=>/^(GND\d?|tn\d+|bn\d+|-|COM2?)$/.test(p)))return '#222222';const d=n.find(p=>/^[DA]\d+$/.test(p));return WCOL[(d?parseInt(d.slice(1))+(d[0]==='A'?3:0):S.wires.length)%WCOL.length];}
 function drawTemp(ev){if(!wiring){lt.innerHTML='';return;}const a=refPos(wiring.from);const [wx,wy]=toWorld(ev);lt.innerHTML=`<path d="${wirePath(a,[wx*G,wy*G],wiring.pts)}" stroke="#ffd63d" stroke-width="3" fill="none" stroke-dasharray="6 4" pointer-events="none"/>`;}
 function showHL(ref,ev){if(!ref){lh.innerHTML='';$('#tip').hidden=true;return;}const N=nets();const r=N.root(ref);const mem=N.mem.get(r)||[];
@@ -667,7 +679,7 @@ function showHL(ref,ev){if(!ref){lh.innerHTML='';$('#tip').hidden=true;return;}c
 cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);PTR.set(ev.pointerId,[ev.clientX,ev.clientY]);
   if(PTR.size===2){const [p1,p2]=[...PTR.values()];pinch={d:Math.hypot(p1[0]-p2[0],p1[1]-p2[1]),z:VIEW.z,x:VIEW.x,y:VIEW.y,cx:(p1[0]+p2[0])/2,cy:(p1[1]+p2[1])/2};drag=null;pan=null;return;}
   const t=ev.target;const [wx,wy]=toWorld(ev);
-  if(t.classList.contains('pin')){const ref=t.dataset.ref;
+  if(t.classList.contains('pin')&&!VIEW3D){const ref=t.dataset.ref;
     if(!wiring){wiring={from:ref,pts:[]};setHint();drawTemp(ev);return;}
     if(ref!==wiring.from){snap();S.wires.push({id:'w'+Date.now().toString(36)+Math.random().toString(36).slice(2,5),a:wiring.from,b:ref,pts:wiring.pts,color:autoColor(wiring.from,ref)});}
     wiring=null;lt.innerHTML='';setHint();topoChanged();return;}
@@ -675,12 +687,15 @@ cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);PTR.se
   if(t.dataset.w){select({k:'w',id:t.dataset.w});return;}
   const g=t.closest('.comp');
   if(g){const c=byId(g.dataset.id);
-    if(RUN.on&&DEF[c.type].press){c._pressed=true;pressC=c;topoVer++;kick();return;}
+    if(RUN.on&&DEF[c.type].press){c._pressed=true;c._pt=performance.now();pressC=c;topoVer++;kick();return;}
+    if(RUN.on&&c.type==='sound'){c._spike=performance.now();propVer++;kick();setTimeout(()=>{propVer++;kick();},160);return;}
+    if(VIEW3D){flash('Tampilan 3/4 untuk melihat. Pilih “Atas” untuk merakit dan memindahkan komponen.');return;}
     if(RUN.on&&DEF[c.type].toggle){const k=DEF[c.type].toggle;c.p[k]=!c.p[k];propVer++;if(c.type==='switch')topoVer++;SEL={k:'c',id:c.id};renderInfo();showTab('info');kick();save();return;}
     if(!SEL||SEL.id!==c.id)select({k:'c',id:c.id});
     const kids=c.type==='bb'?S.comps.filter(o=>o!==c&&o.type!=='bb'&&o.type!=='uno'&&pinsOf(o).every(p=>{const [x,y]=pinAbs(o,p);const lx=x-c.x,ly=y-c.y;return lx>=1&&lx<=30&&Object.values(ROWY).includes(ly);})):[];
     drag={c,ox:wx-c.x,oy:wy-c.y,sx:c.x,sy:c.y,kids:kids.map(k=>[k,k.x-c.x,k.y-c.y]),moved:false};return;}
   if(SEL){SEL=null;renderComps(true);renderWires();renderInfo();}
+  if(VIEW3D)return;
   pan={x:ev.clientX,y:ev.clientY,vx:VIEW.x,vy:VIEW.y};cv.classList.add('panning');});
 cv.addEventListener('pointermove',ev=>{if(PTR.has(ev.pointerId))PTR.set(ev.pointerId,[ev.clientX,ev.clientY]);
   if(pinch&&PTR.size===2){const [p1,p2]=[...PTR.values()];const d=Math.hypot(p1[0]-p2[0],p1[1]-p2[1]);const z=clamp(pinch.z*d/pinch.d,.25,3);const r=cv.getBoundingClientRect();const cx=pinch.cx-r.left,cy=pinch.cy-r.top;VIEW.z=z;VIEW.x=cx-(cx-pinch.x)*z/pinch.z;VIEW.y=cy-(cy-pinch.y)*z/pinch.z;applyView();return;}
@@ -689,13 +704,15 @@ cv.addEventListener('pointermove',ev=>{if(PTR.has(ev.pointerId))PTR.set(ev.point
   if(wiring)drawTemp(ev);
   const t=ev.target;if(t.classList&&t.classList.contains('pin'))showHL(t.dataset.ref,ev);else showHL(null);});
 function endPtr(ev){PTR.delete(ev.pointerId);if(PTR.size<2)pinch=null;
-  if(pressC){pressC._pressed=false;pressC=null;topoVer++;kick();}
+  if(pressC){const pc=pressC;pressC=null;const rel=()=>{pc._pressed=false;topoVer++;kick();};const held=performance.now()-(pc._pt||0);if(held<120)setTimeout(rel,120-held);else rel();}
   if(drag){if(drag.moved){renderPins();updateChecks();save();if(SEL)renderInfo();}drag=null;}
   if(pan){pan=null;cv.classList.remove('panning');}}
 cv.addEventListener('pointerup',endPtr);cv.addEventListener('pointercancel',endPtr);
 cv.addEventListener('pointerleave',()=>showHL(null));
-cv.addEventListener('wheel',ev=>{ev.preventDefault();const r=cv.getBoundingClientRect();const cx=ev.clientX-r.left,cy=ev.clientY-r.top;const z=clamp(VIEW.z*Math.exp(-ev.deltaY*.0015),.25,3);VIEW.x=cx-(cx-VIEW.x)*z/VIEW.z;VIEW.y=cy-(cy-VIEW.y)*z/VIEW.z;VIEW.z=z;applyView();},{passive:false});
+cv.addEventListener('wheel',ev=>{ev.preventDefault();{const g=ev.target.closest&&ev.target.closest('.comp');const c=g&&byId(g.dataset.id);const u=c&&RUN.on&&(DEF[c.type].ui||[]).find(x=>x.t==='rng');if(u){const st=Math.max(1,Math.round((u.max-u.min)/80));c.p[u.k]=clamp(c.p[u.k]+(ev.deltaY<0?st:-st),u.min,u.max);propVer++;kick();if(SEL&&SEL.id===c.id){const i=$('#u_'+u.k),o=$('#o_'+u.k);if(i)i.value=c.p[u.k];if(o)o.textContent=c.p[u.k]+u.u;}return;}}if(VIEW3D)return;const r=cv.getBoundingClientRect();const cx=ev.clientX-r.left,cy=ev.clientY-r.top;const z=clamp(VIEW.z*Math.exp(-ev.deltaY*.0015),.25,3);VIEW.x=cx-(cx-VIEW.x)*z/VIEW.z;VIEW.y=cy-(cy-VIEW.y)*z/VIEW.z;VIEW.z=z;applyView();},{passive:false});
 function zoomBy(f){const r=cv.getBoundingClientRect();const cx=r.width/2,cy=r.height/2;const z=clamp(VIEW.z*f,.25,3);VIEW.x=cx-(cx-VIEW.x)*z/VIEW.z;VIEW.y=cy-(cy-VIEW.y)*z/VIEW.z;VIEW.z=z;applyView();}
+function setView3D(on){VIEW3D=on;$('#stage').classList.toggle('v3d',on);$('#vTop').setAttribute('aria-pressed',!on);$('#v3d').setAttribute('aria-pressed',on);if(on&&wiring){wiring=null;lt.innerHTML='';}setHint();}
+$('#vTop').onclick=()=>setView3D(false);$('#v3d').onclick=()=>setView3D(true);
 $('#zIn').onclick=()=>zoomBy(1.25);$('#zOut').onclick=()=>zoomBy(.8);$('#zFit').onclick=()=>fit();
 function fit(){const r=cv.getBoundingClientRect();if(!S.comps.length||r.width<10){VIEW={x:40,y:40,z:1};applyView();return;}
   let x0=1e9,y0=1e9,x1=-1e9,y1=-1e9;for(const c of S.comps){const b=DEF[c.type].box;const pts=[[b[0],b[1]],[b[0]+b[2],b[1]],[b[0],b[1]+b[3]],[b[0]+b[2],b[1]+b[3]]].map(([x,y])=>{const [rx,ry]=rot(x,y,c.r||0);return [c.x*G+rx,c.y*G+ry];});for(const [x,y] of pts){x0=Math.min(x0,x);y0=Math.min(y0,y);x1=Math.max(x1,x);y1=Math.max(y1,y);}}
@@ -772,7 +789,7 @@ function transpile(src){let {out:s,strs}=protect(src);const ints=new Set(),fns=[
   s=s.replace(/\b(let|const)\s+(\w+)\s*((?:\[[^\]]*\]\s*)+)=\s*(?=\{)/g,'$1 $2 = __ARR');
   s=s.replace(/\b(let|const)\s+(\w+)\s*((?:\[[^\]]*\]\s*)+)=\s*/g,'$1 $2 = ');
   s=convertBraces(s);
-  s=s.replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'!isFinite(');
+  s=s.replace(/\.length\s*\(\s*\)/g,'.length').replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'!isFinite(');
   s=wrapInts(s,ints);
   for(const n of [...new Set(['delay','delayMicroseconds',...fns])])s=s.replace(new RegExp('(?<![\\w.$])'+n+'\\s*\\(','g'),(m,off,all)=>all.slice(Math.max(0,off-9),off)==='function '?m:'await '+m);
   s=addYields(s);
@@ -780,12 +797,16 @@ function transpile(src){let {out:s,strs}=protect(src);const ints=new Set(),fns=[
   return s;}
 
 /* ---------- runtime API ---------- */
-let AC=null;const OSC=new Map();let SOUND=true;
-function ensureAudio(){try{if(!AC)AC=new (window.AudioContext||window.webkitAudioContext)();if(AC.state==='suspended')AC.resume();}catch(e){AC=null;}}
-function setSound(id,f){if(!AC)return;let o=OSC.get(id);if(f>0&&SOUND&&RUN.on){if(!o){const osc=AC.createOscillator(),g=AC.createGain();osc.type='square';g.gain.value=0;osc.connect(g).connect(AC.destination);osc.start();o={osc,g,f:0};OSC.set(id,o);}
-    if(o.f!==f){o.osc.frequency.setValueAtTime(f,AC.currentTime);o.f=f;}o.g.gain.setTargetAtTime(.04,AC.currentTime,.005);}else if(o){o.g.gain.setTargetAtTime(0,AC.currentTime,.005);o.f=0;}}
+let AC=null,MASTER=null;const OSC=new Map();let SOUND=true;
+function ensureAudio(){try{if(!AC){AC=new (window.AudioContext||window.webkitAudioContext)();MASTER=AC.createGain();MASTER.gain.value=.35;MASTER.connect(AC.destination);}
+  try{if(navigator.audioSession)navigator.audioSession.type='playback';}catch(e){}
+  if(AC.state!=='running'){const p=AC.resume();if(p&&p.catch)p.catch(()=>{});}
+  const b=AC.createBuffer(1,1,22050),src=AC.createBufferSource();src.buffer=b;src.connect(AC.destination);src.start(0);}catch(e){}}
+function audioOk(){return !!(AC&&AC.state==='running');}
+function setSound(id,f){if(!AC)return;let o=OSC.get(id);if(f>0&&SOUND&&RUN.on){if(!o){const osc=AC.createOscillator(),g=AC.createGain();osc.type='square';g.gain.value=0;osc.connect(g).connect(MASTER);osc.start();o={osc,g,f:0};OSC.set(id,o);}
+    if(o.f!==f){o.osc.frequency.setValueAtTime(f,AC.currentTime);o.f=f;}o.g.gain.setTargetAtTime(.5,AC.currentTime,.005);}else if(o){o.g.gain.setTargetAtTime(0,AC.currentTime,.005);o.f=0;}}
 function stopSounds(){for(const [id,o] of OSC){try{o.osc.stop();}catch(e){}}OSC.clear();}
-$('#bSound').onclick=()=>{SOUND=!SOUND;$('#bSound').setAttribute('aria-pressed',SOUND);if(!SOUND)for(const o of OSC.values())o.g.gain.value=0;};
+$('#bSound').onclick=()=>{ensureAudio();SOUND=!SOUND;$('#bSound').setAttribute('aria-pressed',SOUND);if(!SOUND)for(const o of OSC.values())o.g.gain.value=0;};
 const STOP={stop:1};
 function makeAPI(tok){const alive=()=>RUN.on&&RUN.tok===tok;let lastY=performance.now();
   const sleep=ms=>new Promise(r=>setTimeout(r,ms));
@@ -854,6 +875,7 @@ function runErr(m){serial(m+'\n','e');flushSer(true);$('#edMsg').textContent=m;$
 function stopRun(){if(!RUN.on)return;RUN.on=false;RUN.tok++;for(const c of S.comps)c._pressed=false;serial('— Simulasi dihentikan —\n','s');updateRunUI();topoVer++;kick();}
 function updateRunUI(){$('#bRun').classList.toggle('on',RUN.on);$('#runLbl').textContent=RUN.on?'Berhenti':'Jalankan';$('#runIc').innerHTML=RUN.on?'<rect x="2" y="2" width="10" height="10" rx="1" fill="currentColor"/>':'<path d="M3 1.5l9 5.5-9 5.5z" fill="currentColor"/>';if(!RUN.on){$('#status').textContent='Berhenti';stopSounds();}setHint();}
 $('#bRun').onclick=startRun;
+$('#sndBan').onclick=()=>{ensureAudio();SOUND=true;$('#bSound').setAttribute('aria-pressed',true);setTimeout(()=>{$('#sndBan').hidden=audioOk();},150);};
 
 /* ---------- frame loop ---------- */
 let rafOn=false,lastT=0,lastChk=0;
@@ -862,7 +884,7 @@ function frame(t){const dt=Math.min(100,t-(lastT||t));lastT=t;
   for(const c of S.comps)if(c.type==='motor'){const L=levels();const st=DEF.motor.st(c,L);if(st.s>0)c._ang=((c._ang||0)+dt*st.s*1.2)%360;}
   const res=renderComps();
   for(const c of S.comps){if(c.type==='buzzer')setSound(c.id,res[c.id]&&res[c.id].f||0);if(c.type==='servo'&&res[c.id]&&res[c.id].pw)c._lastA=res[c.id].a;}
-  if(t-lastChk>300){lastChk=t;updateChecks();if(RUN.on){const s=Math.floor((performance.now()-RUN.t0)/1000);$('#status').innerHTML=`<b>●</b> Berjalan ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}}
+  if(t-lastChk>300){lastChk=t;updateChecks();const needS=RUN.on&&SOUND&&!audioOk()&&S.comps.some(c=>c.type==='buzzer');$('#sndBan').hidden=!needS;if(RUN.on){const s=Math.floor((performance.now()-RUN.t0)/1000);$('#status').innerHTML=`<b>●</b> Berjalan ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}}
   flushSer();
   if(RUN.on||S.comps.some(c=>c._pressed)){requestAnimationFrame(frame);}else{rafOn=false;lastT=0;updateChecks();}}
 
@@ -877,6 +899,555 @@ function build(f){const comps=[],wires=[];const cnt={};
 const LEDRES=(A,col,color,pin)=>{A.add('led',at('e',col),{color});A.add('resistor',at('tn',col+1),{ohm:220},1);A.w('uno.'+pin,'bb.a'+col);};
 const PWR=A=>{A.w('uno.5V','bb.bp1');A.w('uno.GND','bb.bn1');A.w('bb.bp30','bb.tp30','#e0312b',[[64,29],[64,13]]);A.w('bb.bn30','bb.tn30','#222222',[[65,30],[65,14]]);};
 const EX=[
+{id:'theremin',nov:'Out of the box',t:'Theremin ultrasonik: musik tanpa sentuhan',lv:'Lanjutan',d:'Alat musik yang dimainkan dengan melambaikan tangan di depan sensor jarak. Makin dekat tangan, makin tinggi nadanya, dengan tangga nada pentatonik supaya selalu terdengar enak.',parts:['Arduino Uno','Breadboard (rel daya)','HC-SR04','Buzzer pasif','3 LED + resistor','LCD 16x2 I2C'],
+ how:['Jarak 5–65 cm dipetakan ke 10 nada pentatonik (C D E G A) dua oktaf.','tone() dibiarkan menyala terus dan hanya diganti frekuensinya saat nada berubah.','Tiga LED menunjukkan wilayah nada: rendah, tengah, tinggi. LCD menampilkan nama nada dan bar ketinggian.','Coba: jalankan, lalu gulir mouse di atas sensor HC-SR04 untuk “menggerakkan tangan” dan memainkan melodi.'],
+ ideas:['Tambah sensor kedua untuk mengatur volume atau efek vibrato.','Rekam urutan nada yang dimainkan lalu putar ulang (looper).','Ganti tangga nada lewat tombol: mayor, minor, pelog, slendro.','Kirim nada sebagai MIDI ke komputer untuk alat musik digital.'],
+ build:A=>{A.add('lcd',[33,1]);A.w('lcd1.GND','bb.tn2');A.w('lcd1.VCC','bb.tp3');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('hcsr04',[55,9],{dist:30},0,'US tangan');A.w('hcsr041.VCC','bb.tp23');A.w('hcsr041.GND','bb.tn26');A.w('hcsr041.TRIG','uno.D6');A.w('hcsr041.ECHO','uno.D5');
+   LEDRES(A,3,'biru','D9');LEDRES(A,6,'hijau','D10');LEDRES(A,9,'merah','D11');
+   A.add('buzzer',at('e',14),{jenis:'pasif'});A.w('uno.D8','bb.a14');A.w('bb.a16','bb.tn16');PWR(A);},
+ code:`// Theremin ultrasonik: alat musik tanpa sentuhan
+// Gerakkan tangan di depan sensor: makin dekat, makin tinggi nadanya.
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int TRIG = 6, ECHO = 5, BUZZER = 8;
+const int LED_RENDAH = 9, LED_TENGAH = 10, LED_TINGGI = 11;
+
+// tangga nada pentatonik C D E G A, dua oktaf
+int nada[10] = {262, 294, 330, 392, 440, 523, 587, 659, 784, 880};
+String nama[10] = {"C4", "D4", "E4", "G4", "A4", "C5", "D5", "E5", "G5", "A5"};
+int nadaLalu = -1;
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(LED_RENDAH, OUTPUT);
+  pinMode(LED_TENGAH, OUTPUT);
+  pinMode(LED_TINGGI, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  Serial.println("Theremin siap. Lambaikan tangan!");
+}
+
+long ukurJarak() {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  return pulseIn(ECHO, HIGH) * 0.034 / 2;
+}
+
+void loop() {
+  long jarak = ukurJarak();
+
+  if (jarak < 5 || jarak > 65) {
+    if (nadaLalu != -1) {
+      noTone(BUZZER);
+      digitalWrite(LED_RENDAH, LOW);
+      digitalWrite(LED_TENGAH, LOW);
+      digitalWrite(LED_TINGGI, LOW);
+      lcd.clear();
+      lcd.print("Dekatkan tangan");
+      lcd.setCursor(0, 1);
+      lcd.print("5-65 cm");
+      nadaLalu = -1;
+    }
+    delay(60);
+    return;
+  }
+
+  int i = map(jarak, 5, 65, 9, 0);   // makin dekat makin tinggi
+  i = constrain(i, 0, 9);
+
+  if (i != nadaLalu) {
+    tone(BUZZER, nada[i]);
+    digitalWrite(LED_RENDAH, i < 4);
+    digitalWrite(LED_TENGAH, i >= 4 && i < 7);
+    digitalWrite(LED_TINGGI, i >= 7);
+    lcd.clear();
+    lcd.print("Nada ");
+    lcd.print(nama[i]);
+    lcd.print(" ");
+    lcd.print(nada[i]);
+    lcd.print("Hz");
+    lcd.setCursor(0, 1);
+    for (int k = 0; k <= i; k++) lcd.print("##");
+    Serial.print(nama[i]);
+    Serial.print(" ");
+    nadaLalu = i;
+  }
+  delay(60);
+}
+`},
+{id:'knock',nov:'Out of the box',t:'Kunci ketukan rahasia',lv:'Lanjutan',d:'Pintu hanya terbuka jika diketuk dengan ritme rahasia, misalnya “tok… tok-tok-tok… tok”. Ritmenya bisa direkam ulang, dan yang dicocokkan adalah polanya, bukan kecepatannya.',parts:['Arduino Uno','Breadboard (rel daya)','Sensor suara','Servo (kunci)','Tombol','2 LED + resistor','Buzzer pasif'],
+ how:['Ketukan dideteksi saat nilai sensor suara naik melewati ambang (deteksi tepi).','Jeda antar-ketukan disimpan di array, lalu dinormalisasi menjadi persen dari jeda terpanjang. Ketukan cepat atau lambat tetap cocok asalkan polanya sama.','Toleransi 25% per jeda. Benar: servo membuka 3 detik.','Ritme awal: tok … tok tok tok … tok (jeda panjang, pendek, pendek, panjang).','Coba: jalankan, lalu klik sensor suara di kanvas untuk mengetuk. Tekan tombol dulu untuk merekam ritme baru.'],
+ ideas:['Tambah ketukan balasan: pintu “mengetuk balik” lewat buzzer sebelum terbuka.','Simpan beberapa ritme untuk beberapa anggota keluarga.','Kunci sementara setelah 5 percobaan gagal untuk mencegah tebak-tebakan.','Pakai sensor getar (piezo) di daun pintu agar tidak terganggu suara sekitar.'],
+ build:A=>{A.add('sound',[50,9],{level:10},0,'MIC pintu');A.w('sound1.VCC','bb.tp18');A.w('sound1.GND','bb.tn19');A.w('sound1.AO','uno.A0',null,[[52,6],[29.5,6],[29.5,34.5],[19,34.5]]);
+   A.add('servo',[44,40],{},0,'SERVO kunci');A.w('servo1.GND','bb.bn12');A.w('servo1.VCC','bb.bp13');A.w('servo1.SIG','uno.D9',null,[[46,43.5],[30.75,43.5],[30.75,7.5],[16,7.5]]);
+   LEDRES(A,3,'merah','D12');LEDRES(A,6,'hijau','D11');
+   A.add('buzzer',at('e',14),{jenis:'pasif'});A.w('uno.D8','bb.a14');A.w('bb.a16','bb.tn16');
+   A.add('button',at('e',20),{cap:'hitam'});A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');PWR(A);},
+ code:`// Kunci ketukan rahasia
+// Pintu terbuka jika ritme ketukannya cocok. Yang dicocokkan POLA-nya,
+// jadi diketuk cepat atau lambat tetap dikenali.
+// Tekan tombol untuk merekam ritme baru.
+#include <Servo.h>
+Servo kunci;
+
+const int MIC = A0, TOMBOL = 2, BUZZER = 8;
+const int LED_MERAH = 12, LED_HIJAU = 11;
+const int AMBANG = 600;        // nilai sensor saat ada ketukan
+const int MAKS = 8;            // jumlah jeda maksimum
+const int TOLERANSI = 25;      // persen
+
+int rahasia[8] = {500, 250, 250, 500};   // tok .. tok tok tok .. tok
+int jumRahasia = 4;
+int ketukan[8];
+int jumlah = 0;
+bool modeRekam = false;
+
+void setup() {
+  kunci.attach(9);
+  kunci.write(0);
+  pinMode(TOMBOL, INPUT_PULLUP);
+  pinMode(LED_MERAH, OUTPUT);
+  pinMode(LED_HIJAU, OUTPUT);
+  Serial.begin(9600);
+  Serial.println("Pintu terkunci. Ketuk dengan ritme rahasia.");
+}
+
+bool adaKetukan() {
+  return analogRead(MIC) > AMBANG;
+}
+
+// merekam jeda antar-ketukan sampai hening 1,5 detik
+void dengarkan() {
+  jumlah = 0;
+  unsigned long lalu = millis();
+  bool tadiKeras = true;   // ketukan pertama sudah terdengar
+  while (millis() - lalu < 1500 && jumlah < MAKS) {
+    bool keras = adaKetukan();
+    if (keras && !tadiKeras) {
+      unsigned long sekarang = millis();
+      ketukan[jumlah] = sekarang - lalu;
+      jumlah++;
+      lalu = sekarang;
+      tone(BUZZER, 900, 30);
+    }
+    tadiKeras = keras;
+    delay(5);
+  }
+}
+
+bool cocok() {
+  if (jumlah != jumRahasia) return false;
+  int maksK = 1, maksR = 1;
+  for (int i = 0; i < jumlah; i++) {
+    maksK = max(maksK, ketukan[i]);
+    maksR = max(maksR, rahasia[i]);
+  }
+  for (int i = 0; i < jumlah; i++) {
+    int a = ketukan[i] * 100 / maksK;
+    int b = rahasia[i] * 100 / maksR;
+    if (abs(a - b) > TOLERANSI) return false;
+  }
+  return true;
+}
+
+void loop() {
+  if (digitalRead(TOMBOL) == LOW && !modeRekam) {
+    modeRekam = true;
+    digitalWrite(LED_MERAH, HIGH);
+    digitalWrite(LED_HIJAU, HIGH);
+    Serial.println("Mode rekam: ketuk ritme baru.");
+    while (digitalRead(TOMBOL) == LOW) delay(10);
+  }
+
+  if (adaKetukan()) {
+    tone(BUZZER, 900, 30);
+    dengarkan();
+    Serial.print("Terdengar ");
+    Serial.print(jumlah + 1);
+    Serial.print(" ketukan, jeda (ms): ");
+    for (int i = 0; i < jumlah; i++) {
+      Serial.print(ketukan[i]);
+      Serial.print(" ");
+    }
+    Serial.println();
+
+    if (modeRekam) {
+      if (jumlah >= 2) {
+        for (int i = 0; i < jumlah; i++) rahasia[i] = ketukan[i];
+        jumRahasia = jumlah;
+        Serial.println("Ritme baru disimpan!");
+        tone(BUZZER, 1200, 100); delay(150); tone(BUZZER, 1600, 150);
+      } else {
+        Serial.println("Terlalu pendek, minimal 3 ketukan.");
+      }
+      modeRekam = false;
+      digitalWrite(LED_MERAH, LOW);
+      digitalWrite(LED_HIJAU, LOW);
+    } else if (cocok()) {
+      Serial.println("Ritme cocok. Pintu terbuka!");
+      digitalWrite(LED_HIJAU, HIGH);
+      tone(BUZZER, 1047, 120); delay(150); tone(BUZZER, 1319, 120); delay(150); tone(BUZZER, 1568, 200);
+      kunci.write(90);
+      delay(3000);
+      kunci.write(0);
+      digitalWrite(LED_HIJAU, LOW);
+      Serial.println("Terkunci lagi.");
+    } else {
+      Serial.println("Ritme salah.");
+      for (int i = 0; i < 3; i++) {
+        digitalWrite(LED_MERAH, HIGH);
+        tone(BUZZER, 180, 120);
+        delay(160);
+        digitalWrite(LED_MERAH, LOW);
+        delay(80);
+      }
+    }
+  }
+  delay(5);
+}
+`},
+{id:'eyes',nov:'Out of the box',t:'Penjaga mata anak (aturan 20-20-20)',lv:'Lanjutan',d:'Alat kecil di samping layar: menegur jika anak terlalu dekat ke layar, mengingatkan istirahat mata setiap “20 menit”, dan memperingatkan jika ruangan terlalu gelap.',parts:['Arduino Uno','Breadboard (rel daya)','HC-SR04','Sensor cahaya LDR','Modul lampu status','LCD 16x2 I2C','Buzzer pasif'],
+ how:['HC-SR04 mengukur jarak wajah ke layar. Lebih dekat dari 50 cm selama 3 detik = teguran (lampu merah + bunyi).','Aturan 20-20-20: tiap 20 menit, lihat benda sejauh 20 kaki (6 m) selama 20 detik. Di demo ini 1 menit dipercepat jadi 1 detik.','Jika tidak ada orang (jarak > 150 cm), penghitung waktu layar direset.','Sensor cahaya memberi peringatan bila ruangan terlalu gelap untuk menatap layar.','Coba: geser jarak HC-SR04 ke 30 cm, lalu ke 200 cm, dan turunkan cahaya LDR.'],
+ ideas:['Kirim ringkasan waktu layar harian ke orang tua lewat WiFi.','Matikan layar otomatis lewat relay jika teguran diabaikan 3 kali.','Ganti teguran bunyi dengan karakter lucu di layar OLED.','Hitung kebiasaan postur per jam dan beri “bintang” sebagai hadiah.'],
+ build:A=>{A.add('tlight',[33,9],{},0,'TL status');A.w('uno.D13','tlight1.R');A.w('uno.D12','tlight1.Y');A.w('uno.D11','tlight1.G');A.w('tlight1.GND','bb.tn4');
+   A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn9');A.w('lcd1.VCC','bb.tp10');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('hcsr04',[44,40],{dist:70},0,'US wajah');A.w('hcsr041.VCC','bb.bp12');A.w('hcsr041.GND','bb.bn15');
+   A.w('hcsr041.TRIG','uno.D6',null,[[45,44],[29.75,44],[29.75,7],[20,7]]);A.w('hcsr041.ECHO','uno.D5',null,[[46,44.5],[30.5,44.5],[30.5,6.5],[21,6.5]]);
+   A.add('ldr',[52,40],{light:60});A.w('ldr1.VCC','bb.bp20');A.w('ldr1.GND','bb.bn21');A.w('ldr1.AO','uno.A0',null,[[54,45.5],[19,45.5]]);PWR(A);},
+ code:`// Penjaga mata anak: jarak ke layar + aturan 20-20-20
+// Demo dipercepat: 1 "menit" = 1 detik.
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int TRIG = 6, ECHO = 5, CAHAYA = A0, BUZZER = 8;
+const int MERAH = 13, KUNING = 12, HIJAU = 11;
+const int JARAK_AMAN = 50;      // cm
+const int ADA_ORANG = 150;      // cm, lebih jauh = tidak ada orang
+const int BATAS_LAYAR = 20;     // "menit" sebelum istirahat
+const int CAHAYA_MIN = 300;
+
+unsigned long mulaiLayar = 0;
+unsigned long dekatSejak = 0;
+int teguran = 0;
+
+void lampu(int m, int k, int h) {
+  digitalWrite(MERAH, m);
+  digitalWrite(KUNING, k);
+  digitalWrite(HIJAU, h);
+}
+
+long ukurJarak() {
+  digitalWrite(TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(TRIG, LOW);
+  return pulseIn(ECHO, HIGH) * 0.034 / 2;
+}
+
+void tulis(String b1, String b2) {
+  lcd.setCursor(0, 0);
+  lcd.print(b1 + "                ");
+  lcd.setCursor(0, 1);
+  lcd.print(b2 + "                ");
+}
+
+void setup() {
+  pinMode(TRIG, OUTPUT);
+  pinMode(ECHO, INPUT);
+  pinMode(MERAH, OUTPUT);
+  pinMode(KUNING, OUTPUT);
+  pinMode(HIJAU, OUTPUT);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  mulaiLayar = millis();
+}
+
+void istirahatMata() {
+  Serial.println("Waktunya istirahat mata 20 detik!");
+  for (int s = 20; s > 0; s--) {
+    lampu(LOW, s % 2, LOW);
+    tulis("ISTIRAHAT MATA", "Lihat jauh " + String(s) + " dtk");
+    if (s % 5 == 0) tone(BUZZER, 700, 150);
+    delay(1000);
+  }
+  tone(BUZZER, 1200, 100);
+  mulaiLayar = millis();
+}
+
+void loop() {
+  long jarak = ukurJarak();
+  int cahaya = analogRead(CAHAYA);
+  int menit = (millis() - mulaiLayar) / 1000;
+
+  if (jarak > ADA_ORANG) {
+    mulaiLayar = millis();
+    dekatSejak = 0;
+    lampu(LOW, LOW, LOW);
+    tulis("Tidak ada anak", "di depan layar");
+  } else if (menit >= BATAS_LAYAR) {
+    istirahatMata();
+  } else if (jarak < JARAK_AMAN) {
+    if (dekatSejak == 0) dekatSejak = millis();
+    if (millis() - dekatSejak > 3000) {
+      lampu(HIGH, LOW, LOW);
+      tone(BUZZER, 1500, 120);
+      tulis("Terlalu dekat!", String(jarak) + " cm, mundur ya");
+      if (millis() - dekatSejak < 3300) {
+        teguran++;
+        Serial.print("Teguran ke-");
+        Serial.println(teguran);
+      }
+    }
+  } else {
+    dekatSejak = 0;
+    if (cahaya < CAHAYA_MIN) {
+      lampu(LOW, HIGH, LOW);
+      tulis("Ruangan gelap", "Nyalakan lampu");
+    } else {
+      lampu(LOW, LOW, HIGH);
+      tulis("Jarak OK " + String(jarak) + "cm", "Layar " + String(menit) + "/" + String(BATAS_LAYAR) + " mnt");
+    }
+  }
+  delay(250);
+}
+`},
+{id:'reflex',nov:'Out of the box',t:'Game refleks secepat kilat',lv:'Menengah',d:'Lampu kuning berkedip tiga kali, lalu pada saat acak lampu hijau menyala. Tekan tombol secepat mungkin! Ada deteksi curang, papan rekor, dan rata-rata.',parts:['Arduino Uno','Breadboard (rel daya)','3 LED + resistor','Tombol','Buzzer pasif','LCD 16x2 I2C'],
+ how:['random(1500, 4000) membuat jeda acak supaya pemain tidak bisa menebak.','Jika tombol ditekan sebelum lampu hijau, pemain dianggap curang.','millis() mencatat waktu reaksi dalam milidetik. Rekor dan rata-rata ditampilkan di LCD.','Coba: tekan tombol untuk mulai, tunggu hijau, lalu klik tombol secepatnya.'],
+ ideas:['Mode dua pemain dengan dua tombol: siapa yang lebih cepat menang.','Simpan rekor di EEPROM agar tidak hilang saat dimatikan.','Tambah tingkat kesulitan: lampu hijau hanya menyala sebentar.','Pakai untuk latihan fokus atau mengukur kantuk sebelum menyetir.'],
+ build:A=>{A.add('lcd',[36,1]);A.w('lcd1.GND','bb.tn4');A.w('lcd1.VCC','bb.tp5');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   LEDRES(A,3,'merah','D12');LEDRES(A,6,'kuning','D11');LEDRES(A,9,'hijau','D10');
+   A.add('button',at('e',20),{cap:'merah'});A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');
+   A.add('buzzer',at('e',26),{jenis:'pasif'});A.w('uno.D8','bb.a26');A.w('bb.a28','bb.tn28');PWR(A);},
+ code:`// Game refleks secepat kilat
+#include <LiquidCrystal_I2C.h>
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int MERAH = 12, KUNING = 11, HIJAU = 10;
+const int TOMBOL = 2, BUZZER = 8;
+
+unsigned long rekor = 0;
+unsigned long total = 0;
+int ronde = 0;
+
+void tulis(String b1, String b2) {
+  lcd.clear();
+  lcd.print(b1);
+  lcd.setCursor(0, 1);
+  lcd.print(b2);
+}
+
+void tungguTekanLepas() {
+  while (digitalRead(TOMBOL) == HIGH) delay(5);
+  while (digitalRead(TOMBOL) == LOW) delay(5);
+}
+
+void setup() {
+  pinMode(MERAH, OUTPUT);
+  pinMode(KUNING, OUTPUT);
+  pinMode(HIJAU, OUTPUT);
+  pinMode(TOMBOL, INPUT_PULLUP);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  randomSeed(micros());
+}
+
+void loop() {
+  tulis("Tekan tombol", "untuk mulai");
+  tungguTekanLepas();
+
+  // aba-aba: kuning berkedip 3 kali
+  tulis("Siap-siap...", "Tunggu HIJAU!");
+  for (int i = 0; i < 3; i++) {
+    digitalWrite(KUNING, HIGH);
+    tone(BUZZER, 600, 80);
+    delay(300);
+    digitalWrite(KUNING, LOW);
+    delay(300);
+  }
+
+  // jeda acak, sambil mengawasi tombol (curang?)
+  int jeda = random(1500, 4000);
+  unsigned long mulai = millis();
+  bool curang = false;
+  while (millis() - mulai < jeda) {
+    if (digitalRead(TOMBOL) == LOW) {
+      curang = true;
+      break;
+    }
+    delay(2);
+  }
+
+  if (curang) {
+    digitalWrite(MERAH, HIGH);
+    tone(BUZZER, 150, 500);
+    tulis("CURANG!", "Terlalu cepat :)");
+    Serial.println("Curang: tombol ditekan sebelum hijau.");
+    delay(2000);
+    digitalWrite(MERAH, LOW);
+    while (digitalRead(TOMBOL) == LOW) delay(5);
+    return;
+  }
+
+  digitalWrite(HIJAU, HIGH);
+  tone(BUZZER, 1500, 60);
+  unsigned long t0 = millis();
+  while (digitalRead(TOMBOL) == HIGH && millis() - t0 < 3000) delay(1);
+  unsigned long reaksi = millis() - t0;
+  digitalWrite(HIJAU, LOW);
+
+  if (reaksi >= 3000) {
+    tulis("Terlambat!", "Lebih fokus ya");
+    delay(2000);
+    return;
+  }
+
+  ronde++;
+  total += reaksi;
+  bool rekorBaru = rekor == 0 || reaksi < rekor;
+  if (rekorBaru) rekor = reaksi;
+
+  String nilai = "Ngantuk?";
+  if (reaksi < 200) nilai = "KILAT!";
+  else if (reaksi < 300) nilai = "Cepat";
+  else if (reaksi < 450) nilai = "Lumayan";
+
+  tulis(String(reaksi) + " ms " + nilai, "Rek " + String(rekor) + " Rata " + String(total / ronde));
+  Serial.print("Ronde ");
+  Serial.print(ronde);
+  Serial.print(": ");
+  Serial.print(reaksi);
+  Serial.println(" ms");
+
+  if (rekorBaru) {
+    tone(BUZZER, 1047, 100); delay(130);
+    tone(BUZZER, 1319, 100); delay(130);
+    tone(BUZZER, 1568, 200);
+  }
+  while (digitalRead(TOMBOL) == LOW) delay(5);
+  delay(1500);
+}
+`},
+{id:'plant',nov:'Out of the box',t:'Tanaman yang bisa curhat',lv:'Lanjutan',d:'Pot tanaman yang “berbicara” lewat LCD: mengeluh haus, kepanasan, atau kurang cahaya dengan wajah ekspresif, lalu menyiram dirinya sendiri lewat relay pompa.',parts:['Arduino Uno','Breadboard (rel daya)','Sensor kelembapan tanah','Sensor cahaya LDR','DHT11','LCD 16x2 I2C','Relay (pompa)','Buzzer pasif'],
+ how:['Empat sensor dibaca tiap 2 detik lalu diubah menjadi satu “suasana hati” berdasarkan prioritas: haus, kebanyakan air, kepanasan, kurang cahaya, udara kering, atau bahagia.','Baris pertama LCD menampilkan wajah, baris kedua pesan yang bergulir jika lebih panjang dari 16 huruf.','Saat haus, relay pompa menyala 3 detik, lalu ada jeda 15 detik supaya tidak menyiram berlebihan.','Coba: turunkan kelembapan tanah di bawah 25%, naikkan suhu DHT11 di atas 33°C, atau gelapkan LDR.'],
+ ideas:['Beri kepribadian berbeda untuk tiap jenis tanaman (kaktus vs. pakis).','Kirim “curhat” tanaman ke grup chat keluarga lewat WiFi.','Catat kapan terakhir disiram dan berapa lama tanaman bahagia setiap hari.','Tambah LED tumbuh (grow light) yang menyala otomatis saat mendung.'],
+ build:A=>{A.add('dht',[36,9]);A.w('dht1.VCC','bb.tp4');A.w('dht1.DATA','uno.D2');A.w('dht1.GND','bb.tn6');
+   A.add('lcd',[42,1]);A.w('lcd1.GND','bb.tn10');A.w('lcd1.VCC','bb.tp11');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('soil',[36,41],{moist:55});A.w('soil1.VCC','bb.bp4');A.w('soil1.GND','bb.bn5');A.w('soil1.AO','uno.A0',null,[[38,44],[19,44]]);
+   A.add('ldr',[44,40],{light:70});A.w('ldr1.VCC','bb.bp12');A.w('ldr1.GND','bb.bn13');A.w('ldr1.AO','uno.A1',null,[[46,44.75],[20,44.75]]);
+   A.add('relay',[52,40],{},0,'RELAY pompa');A.w('relay1.VCC','bb.bp21');A.w('relay1.GND','bb.bn22');A.w('relay1.IN','uno.D7',null,[[52,45.5],[30.5,45.5],[30.5,7],[19,7]]);
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');PWR(A);},
+ code:`// Tanaman yang bisa curhat
+// Tanaman "berbicara" lewat LCD sesuai kondisi sensornya,
+// dan menyiram dirinya sendiri saat haus.
+#include <DHT.h>
+#include <LiquidCrystal_I2C.h>
+DHT dht(2, DHT11);
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+
+const int TANAH = A0, CAHAYA = A1, POMPA = 7, BUZZER = 8;
+
+String wajah = "(^_^)";
+bool tadiBahagia = false;
+String pesan = "Halo! Aku Si Monstera.";
+int geser = 0;
+unsigned long terakhirBaca = 0;
+unsigned long terakhirGeser = 0;
+unsigned long terakhirSiram = 0;
+
+String bahagia[4] = {
+  "Terima kasih sudah merawatku!",
+  "Daun baruku sedang tumbuh :)",
+  "Cuaca hari ini pas sekali.",
+  "Aku tanaman paling bahagia!"
+};
+
+void setup() {
+  dht.begin();
+  lcd.init();
+  lcd.backlight();
+  pinMode(POMPA, OUTPUT);
+  Serial.begin(9600);
+}
+
+void bacaPerasaan() {
+  int tanah = map(analogRead(TANAH), 0, 1023, 0, 100);
+  int cahaya = map(analogRead(CAHAYA), 0, 1023, 0, 100);
+  float suhu = dht.readTemperature();
+  float lembap = dht.readHumidity();
+  String lama = pesan;
+  bool bahagiaSekarang = false;
+
+  if (tanah < 25) {
+    wajah = "(T_T)";
+    pesan = "Aku HAUS... tanahku " + String(tanah) + "% saja.";
+    if (millis() - terakhirSiram > 15000) {
+      Serial.println("Menyiram diri sendiri...");
+      tone(BUZZER, 500, 200);
+      digitalWrite(POMPA, HIGH);
+      delay(3000);
+      digitalWrite(POMPA, LOW);
+      terakhirSiram = millis();
+      pesan = "Glek glek... segar! Terima kasih pompa.";
+    }
+  } else if (tanah > 85) {
+    wajah = "(@_@)";
+    pesan = "Kebanyakan air, akarku sesak napas!";
+  } else if (suhu > 33) {
+    wajah = "(>_<)";
+    pesan = "Panas " + String(round(suhu)) + "C! Pindahkan aku ke teduh.";
+  } else if (cahaya < 20) {
+    wajah = "(-_-)";
+    pesan = "Gelap... aku butuh matahari untuk masak.";
+  } else if (lembap < 40) {
+    wajah = "(o_o)";
+    pesan = "Udaranya kering, semprot daunku ya.";
+  } else {
+    wajah = "(^_^)";
+    bahagiaSekarang = true;
+    if (!tadiBahagia) pesan = bahagia[random(4)];
+  }
+  tadiBahagia = bahagiaSekarang;
+
+  if (pesan != lama) {
+    geser = 0;
+    Serial.print(wajah);
+    Serial.print(" ");
+    Serial.println(pesan);
+  }
+}
+
+void tampil() {
+  lcd.setCursor(0, 0);
+  lcd.print(wajah + " Monstera     ");
+  lcd.setCursor(0, 1);
+  String teks = pesan + "   ";
+  if (pesan.length() <= 16) {
+    lcd.print(pesan + "                ");
+  } else {
+    String jendela = teks.substring(geser) + teks;
+    lcd.print(jendela.substring(0, 16));
+    geser = (geser + 1) % teks.length();
+  }
+}
+
+void loop() {
+  if (millis() - terakhirBaca > 2000) {
+    terakhirBaca = millis();
+    bacaPerasaan();
+  }
+  if (millis() - terakhirGeser > 350) {
+    terakhirGeser = millis();
+    tampil();
+  }
+}
+`},
 {id:'zebra',nov:1,t:'Zebra cross cerdas untuk lansia',lv:'Lanjutan',d:'Penyeberangan yang “berpikir”: waktu hijau pejalan kaki diperpanjang sendiri jika sensor PIR masih melihat orang di tengah jalan, dan lampu tidak berganti mendadak saat mobil sudah terlalu dekat untuk mengerem.',parts:['Arduino Uno','Breadboard (rel daya)','2 modul lampu lalu lintas','LCD 16x2 I2C','Sensor PIR','HC-SR04','Tombol','Buzzer pasif'],
  how:['Lampu pejalan kaki memakai modul kedua: merah = berhenti, hijau = jalan, kuning = permintaan sudah diterima.','Zona dilema: setelah tombol ditekan, HC-SR04 mengukur mobil. Jika lebih dekat dari 40 cm (skala model), pergantian ditunda maksimal 5 detik.','Perpanjangan adaptif: di akhir hitung mundur, jika PIR masih HIGH, waktu ditambah 2 detik (maksimal 6 detik).','Buzzer memberi isyarat untuk tunanetra: tik cepat saat boleh jalan, nada tinggi saat hampir habis.','Coba: tekan tombol, geser jarak HC-SR04 ke 20 cm, lalu nyalakan PIR saat hitung mundur.'],
  ideas:['Ganti tombol dengan sensor PIR di trotoar agar permintaan otomatis.','Catat statistik perpanjangan per jam untuk menentukan durasi ideal di persimpangan itu.','Tambah getaran (motor kecil) di tiang tombol untuk penyandang tunarungu-netra.','Hubungkan dua zebra cross berdekatan supaya hijau mobil bergelombang (green wave).'],
@@ -1944,7 +2515,7 @@ function renderGuide(){const e=EX.find(x=>x.id===S.ex);const el=$('#guide');
   el.innerHTML=`<h2>${esc(e.t)}</h2><p class="lead">${esc(e.d)}</p><div class="tags">${e.parts.map(p=>`<span>${esc(p)}</span>`).join('')}</div><h3>Cara kerja</h3><ul>${e.how.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><h3>Ide pengembangan</h3><div class="idea"><ul style="margin:0">${e.ideas.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div><div class="row"><button class="pbtn" id="gReset">Pasang ulang rangkaian asli</button><button class="pbtn" id="gEx">Contoh lain</button></div>`;
   $('#gReset').onclick=()=>loadEx(e,false);$('#gEx').onclick=openEx;}
 function openEx(){$('#cards').innerHTML=EX.map((e,i)=>{const types=[...new Set(e.comps.map(c=>c.type).filter(t=>t!=='uno'&&t!=='bb'))].slice(0,3);
-  return `<button class="card" data-i="${i}"><div class="thumb">${types.map(t=>iconSvg(t,(e.comps.find(c=>c.type===t)||{}).p||{})).join('')}</div><div class="cb"><div class="lv">${esc(e.lv)}${e.nov?' <span class="nov">Ide baru</span>':''}</div><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p></div></button>`;}).join('');$('#exModal').hidden=false;}
+  return `<button class="card" data-i="${i}"><div class="thumb">${types.map(t=>iconSvg(t,(e.comps.find(c=>c.type===t)||{}).p||{})).join('')}</div><div class="cb"><div class="lv">${esc(e.lv)}${e.nov?' <span class="nov">'+(e.nov===1?'Ide baru':esc(e.nov))+'</span>':''}</div><h3>${esc(e.t)}</h3><p>${esc(e.d)}</p></div></button>`;}).join('');$('#exModal').hidden=false;}
 $('#bEx').onclick=openEx;$('#exClose').onclick=()=>$('#exModal').hidden=true;
 $('#exModal').addEventListener('click',ev=>{if(ev.target.id==='exModal'){$('#exModal').hidden=true;return;}const c=ev.target.closest('.card');if(!c)return;$('#exModal').hidden=true;loadEx(EX[+c.dataset.i],false);showTab('guide');});
 $('#bNew').onclick=()=>{stopRun();snap();const b=build(()=>{});S={comps:b.comps,wires:[],code:BLANK_CODE,ex:null};afterLoad();flash('Rangkaian baru dibuat. Tekan Urungkan untuk kembali.');};
@@ -1962,7 +2533,7 @@ $('#ioLoad').onclick=()=>{try{loadObj(JSON.parse($('#ioText').value));$('#ioModa
 $('#ioFile').onchange=ev=>{const f=ev.target.files[0];if(!f)return;f.text().then(t=>{$('#ioText').value=t;try{loadObj(JSON.parse(t));$('#ioModal').hidden=true;}catch(e){$('#ioMsg').textContent='Tidak bisa dimuat: '+e.message;}});};
 function flash(m){const h=$('#hint');h.textContent=m;clearTimeout(flash.t);flash.t=setTimeout(setHint,3500);}
 
-document.addEventListener('pointerdown',()=>{if(RUN.on)ensureAudio();},true);
+for(const ev of ['pointerdown','keydown','touchend'])document.addEventListener(ev,()=>ensureAudio(),true);
 try{for(const [k,f] of Object.entries({toInt(){return parseInt(this)||0},toFloat(){return parseFloat(this)||0},equals(o){return this==o},equalsIgnoreCase(o){return this.toLowerCase()==String(o).toLowerCase()},toUpperCaseA(){return this.toUpperCase()}}))if(!String.prototype[k])Object.defineProperty(String.prototype,k,{value:f,configurable:true});}catch(e){}
 /* ---------- boot ---------- */
 function start(){renderLib();placeLib();showTab('code');setHint();
@@ -1971,7 +2542,7 @@ function start(){renderLib();placeLib();showTab('code');setHint();
   else showTab('guide');
   new ResizeObserver(()=>{if(!start.fitted){start.fitted=1;fit();}}).observe(cv);}
 start();
-window.__lab={S:()=>S,EX,loadEx,startRun,stopRun,transpile,HW,levels,checks,select};
+window.__lab={osc:()=>[...OSC.values()].map(o=>o.f),ac:()=>AC&&AC.state,setView3D,S:()=>S,EX,loadEx,startRun,stopRun,transpile,HW,levels,checks,select};
 }
 </script>
 

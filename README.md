@@ -9,8 +9,9 @@ Simulator Arduino berbasis web untuk belajar merakit komponen di breadboard, men
 - Lebih dari 30 komponen yang bisa dicari: LED, LED RGB, modul lampu lalu lintas, tombol, saklar, potensiometer, sensor (LDR, LM35, DHT11, HC-SR04, PIR, IR, kelembapan tanah, gas MQ-2, api, suara), LCD 16x2 I2C, 7-segment, buzzer, servo, motor DC, relay, dan resistor.
 - Breadboard dengan sambungan seperti aslinya (kolom a–e, f–j, dan rel + / −). Arahkan kursor ke pin untuk melihat semua titik yang tersambung.
 - Kode Arduino asli dengan Serial Monitor, serta dukungan `Servo`, `LiquidCrystal_I2C`, `DHT`, `tone`, `pulseIn`, dan `millis`.
+- Suara buzzer lewat Web Audio, tampilan atas dan 3/4, serta gulir mouse di atas sensor untuk mengubah nilainya saat simulasi berjalan.
 - Pemeriksa rangkaian: LED tanpa resistor, korsleting, modul belum dapat daya, dan pin mengambang.
-- 13 contoh proyek, termasuk 4 proyek lanjutan dengan ide baru:
+- 18 contoh proyek. Lima berlabel *Out of the box*: theremin ultrasonik (musik tanpa sentuhan), kunci ketukan rahasia, penjaga mata anak (aturan 20-20-20), game refleks, dan tanaman yang bisa curhat. Empat lainnya berlabel *Ide baru*:
   - Zebra cross cerdas untuk lansia
   - Persimpangan adaptif + prioritas ambulans
   - Peringatan dini banjir + pintu air
