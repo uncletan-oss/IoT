@@ -303,7 +303,7 @@ const unoLab=n=>n.startsWith('GND')?'GND':n==='3V3'?'3.3V':n[0]==='D'?(PWM.inclu
 const rot=(x,y,r)=>[[x,y],[-y,x],[-x,-y],[y,-x]][r&3];
 
 /* ---------- drawing helpers ---------- */
-const LEDC={merah:'#ff2d2d',kuning:'#ffcf1f',hijau:'#22d64a',biru:'#2f7bff',putih:'#f2f6ff',oranye:'#ff8a1f'};
+const LEDC={merah:'#ff2d2d',kuning:'#ffcf1f',hijau:'#22d64a',biru:'#2f7bff',putih:'#f2f6ff',oranye:'#ff8a1f',ungu:'#a35cff',pink:'#ff5fb0'};
 const RESC=['#111','#8b4513','#e01b1b','#ff7f00','#f5d90a','#14a83b','#1f5fe0','#8a2be2','#8d8d8d','#f4f4f4'];
 function resBands(o){const s=String(Math.round(o));const m=s.length-2;return [RESC[+s[0]],RESC[+(s[1]||0)],RESC[Math.max(0,m)],'#c9a43a'];}
 const fmtOhm=o=>o>=1000?(o/1000)+'kΩ':o+'Ω';
@@ -487,6 +487,155 @@ for(const k of ['ldr','lm35','dht','hcsr04','pir','ir','soil','gas','flame','sou
 DEF.servo.st=(c,L)=>{let a=null;if(c._pw){const r=L.N.root(c.id+'.SIG');for(const p in HW.servo){if(L.N.root(UNO()?.id+'.'+pname(+p))===r)a=HW.servo[p];}}return {pw:c._pw?1:0,a:a??c._lastA??90};};
 DEF.lcd.st=(c,L)=>{const ok=c._pw;let txt=null,bl=0;const U=UNO();if(ok&&U&&HW.lcd){const rs=L.N.root(c.id+'.SDA'),rc=L.N.root(c.id+'.SCL');if(rs===L.N.root(U.id+'.A4')&&rc===L.N.root(U.id+'.A5')){txt=HW.lcd.buf.map(r=>r.join(''));bl=HW.lcd.bl;}}return {pw:ok?1:0,bl:ok?(txt?bl:1):0,txt};};
 
+/* ---------- komponen tambahan ---------- */
+const hwFor=(c,L,pin,map)=>{const U=UNO();if(!U||!map)return null;const r=L.N.root(c.id+'.'+pin);for(const p in map){if(L.N.root(U.id+'.'+pname(+p))===r)return map[p];}return null;};
+const hexc=v=>'#'+(v&0xffffff).toString(16).padStart(6,'0');
+const SEGBITS=[0x3f,0x06,0x5b,0x4f,0x66,0x6d,0x7d,0x07,0x7f,0x6f,0x77,0x7c,0x39,0x5e,0x79,0x71];
+const KEYS='123A456B789C*0#D';
+const glowDot=(x,y,r,col,on)=>(on?`<circle cx="${x}" cy="${y}" r="${r*2.2}" fill="${col}" opacity=".55" filter="url(#glow)"/>`:'');
+const anim=()=>Math.floor(performance.now()/70)%6;
+Object.assign(DEF,{
+mb102:{name:'Modul catu daya MB102',pre:'PSU',pins:[['V+',0,0],['GND',1,0]],box:[-28,-66,72,76],p:{volt:'5V'},
+  pd:{'V+':'Keluaran tegangan (5V atau 3,3V) ke rel + breadboard','GND':'Ground, ke rel − breadboard'},
+  ui:[{k:'volt',t:'sel',l:'Tegangan keluaran',o:['5V','3.3V']}],
+  src:c=>({'V+':c.p.volt==='3.3V'?3.3:5,GND:0}),
+  draw(c){const on=RUN.on;return modBody(['V+','GND'],{w:68,h:58,col:'#2a2d33',pow:null})+`<rect x="-20" y="-52" width="26" height="22" rx="3" fill="#111"/><circle cx="-7" cy="-41" r="6" fill="#333"/><rect x="14" y="-52" width="14" height="10" rx="2" fill="#ddd"/><rect x="${on?20:16}" y="-50" width="6" height="6" fill="#555"/><rect x="-22" y="-26" width="30" height="10" rx="2" fill="#e8e3d6"/><text x="-7" y="-18.5" font-size="6.5" text-anchor="middle" fill="#222">${c.p.volt}</text>`+glowDot(30,-24,3,'#ff3b2f',on)+`<circle cx="30" cy="-24" r="3" fill="${on?'#ff3b2f':'#5a1d1a'}"/>`;}},
+bbmini:{name:'Breadboard mini',pre:'BBM',pins:(()=>{const a=[];for(let c=1;c<=17;c++){'abcde'.split('').forEach((r,i)=>a.push([r+c,c,1+i]));'fghij'.split('').forEach((r,i)=>a.push([r+c,c,8+i]));}return a;})(),box:[0,0,288,224],
+  inner:()=>{const a=[];for(let c=1;c<=17;c++)for(const g of ['abcde','fghij'])for(let i=1;i<5;i++)a.push([g[0]+c,g[i]+c]);return a;},
+  pd:{},
+  draw(){let s=`<rect x="0" y="0" width="288" height="224" rx="8" fill="#fbf9f4" stroke="#c9bfab" filter="url(#sh)"/><rect x="8" y="${6.2*G}" width="272" height="${1.6*G}" fill="#e2ddd0"/>`;
+    for(let c=1;c<=17;c++)for(const y of [1,2,3,4,5,8,9,10,11,12])s+=`<rect x="${c*G-3}" y="${y*G-3}" width="6" height="6" rx="1" fill="#4a4a4a"/>`;
+    for(const c of [1,5,10,15])s+=`<text x="${c*G}" y="${13.4*G}" font-size="7" fill="#8a8473" text-anchor="middle">${c}</text>`;return s;}},
+bar10:{name:'Bargraf LED 10 segmen',pre:'BAR',pins:[...Array.from({length:10},(_,i)=>[String(i+1),i,0]),['GND',10,0]],box:[-10,-62,180,66],
+  pd:Object.assign({GND:'Katoda bersama ke GND'},...Array.from({length:10},(_,i)=>({[i+1]:'Segmen '+(i+1)+' (resistor sudah di modul)'}))),
+  st(c,L){const g=L.at(c,'GND');const o={};for(let i=1;i<=10;i++){const v=L.at(c,String(i));o['s'+i]=v&&g&&(v.v-g.v>1.5||(v.pwm&&v.v-g.v>.05))?1:0;}return o;},
+  draw(c,st){let s=hdrPins(['1','2','3','4','5','6','7','8','9','10','GND'],true)+`<rect x="-8" y="-56" width="176" height="44" rx="3" fill="#1d1d1d"/>`;
+    for(let i=0;i<10;i++){const col=i<6?'#22d64a':i<8?'#ffcf1f':'#ff2d2d';const on=st['s'+(i+1)];s+=glowDot(i*G,-34,5,col,on)+`<rect x="${i*G-5}" y="-50" width="10" height="32" rx="1.5" fill="${on?col:'#3a3a3a'}"/>`;}return s;}},
+neo8:{name:'Strip NeoPixel 8 LED (WS2812)',pre:'NEO',pins:[['DIN',0,0],['5V',1,0],['GND',2,0]],box:[-12,-48,172,52],pw:['5V','GND'],
+  pd:{DIN:'Data masuk, ke pin digital (pustaka Adafruit_NeoPixel)','5V':'Ke 5V',GND:'Ke GND'},
+  st(c,L){const h=RUN.on&&c._pw?hwFor(c,L,'DIN',HW.neo):null;return {px:h?h.px.slice(0,8).join(','):''};},
+  draw(c,st){const px=st.px?st.px.split(',').map(Number):[];let s=hdrPins(['DIN','5V','GND'])+`<rect x="-10" y="-40" width="168" height="24" rx="3" fill="#161616"/>`;
+    for(let i=0;i<8;i++){const v=px[i]||0;const col=hexc(v);s+=glowDot(i*20+4,-28,5,col,v>0)+`<rect x="${i*20-3}" y="-35" width="14" height="14" rx="2" fill="${v>0?col:'#e9e6df'}" stroke="#777" stroke-width=".6"/>`;}return s;}},
+neoring:{name:'Cincin NeoPixel 12 LED',pre:'RING',pins:[['DIN',0,0],['5V',1,0],['GND',2,0]],box:[-36,-112,104,116],pw:['5V','GND'],
+  pd:{DIN:'Data masuk, ke pin digital (pustaka Adafruit_NeoPixel)','5V':'Ke 5V',GND:'Ke GND'},
+  st(c,L){const h=RUN.on&&c._pw?hwFor(c,L,'DIN',HW.neo):null;return {px:h?h.px.slice(0,12).join(','):''};},
+  draw(c,st){const px=st.px?st.px.split(',').map(Number):[];let s=hdrPins(['DIN','5V','GND'])+`<circle cx="16" cy="-58" r="48" fill="#161616"/><circle cx="16" cy="-58" r="28" fill="var(--mat,#e4d9c4)"/>`;
+    for(let i=0;i<12;i++){const a=i/12*Math.PI*2-Math.PI/2,x=16+38*Math.cos(a),y=-58+38*Math.sin(a);const v=px[i]||0,col=hexc(v);s+=glowDot(x,y,4,col,v>0)+`<rect x="${x-5}" y="${y-5}" width="10" height="10" rx="2" fill="${v>0?col:'#e9e6df'}" transform="rotate(${i*30} ${x} ${y})"/>`;}return s+`<line x1="16" y1="-10" x2="16" y2="-4" class="leg"/>`;}},
+laser:{name:'Modul laser merah KY-008',pre:'LASER',pins:[['S',0,0],['-',1,0]],box:[-12,-150,40,154],
+  pd:{S:'HIGH = laser menyala',  '-':'Ke GND'},
+  st(c,L){const a=L.at(c,'S'),b=L.at(c,'-');return {on:a&&b&&a.v-b.v>2.5?1:0};},
+  draw(c,st){return hdrPins(['S','-'])+`<rect x="-8" y="-40" width="32" height="28" rx="3" fill="#2a2d33"/><rect x="0" y="-58" width="16" height="20" rx="2" fill="#c7a24a" stroke="#8d6c22"/>`+(st.on?`<line x1="8" y1="-60" x2="8" y2="-148" stroke="#ff2020" stroke-width="2.5" opacity=".9"/><circle cx="8" cy="-60" r="9" fill="#ff2020" opacity=".6" filter="url(#glow)"/>`:'');}},
+joystick:{name:'Joystick analog KY-023',pre:'JOY',pins:[['GND',0,0],['+5V',1,0],['VRx',2,0],['VRy',3,0],['SW',4,0]],box:[-14,-92,92,96],p:{x:512,y:512},pw:['+5V','GND'],press:true,
+  pd:{GND:'Ke GND','+5V':'Ke 5V',VRx:'Sumbu X analog (0–1023), ke A0–A5',VRy:'Sumbu Y analog, ke A0–A5',SW:'Tombol (tekan tuas). LOW saat ditekan, pakai INPUT_PULLUP'},
+  ui:[{k:'x',t:'rng',l:'Tuas kiri ↔ kanan (X)',min:0,max:1023,u:''},{k:'y',t:'rng',l:'Tuas atas ↕ bawah (Y)',min:0,max:1023,u:''}],
+  out(c,L,ok){if(!ok)return null;const o={VRx:c.p.x/1023*5,VRy:c.p.y/1023*5};if(c._pressed)o.SW=0;return o;},
+  draw(c,st){const dx=(c.p.x-512)/512*14,dy=(c.p.y-512)/512*14;return modBody(['GND','+5V','VRx','VRy','SW'],{w:88,h:84,col:'#1d1d1d',pow:st.pw})+`<circle cx="32" cy="-46" r="28" fill="#2c2c2c" stroke="#444"/><circle cx="${32+dx}" cy="${-46+dy}" r="${c._pressed?15:17}" fill="#3b3b3b" stroke="#111"/><circle cx="${32+dx}" cy="${-46+dy}" r="10" fill="#4a4a4a"/>`;}},
+touch:{name:'Sensor sentuh TTP223',pre:'TOUCH',pins:[['GND',0,0],['SIG',1,0],['VCC',2,0]],box:[-12,-62,56,66],pw:['VCC','GND'],press:true,
+  pd:{GND:'Ke GND',SIG:'HIGH selama disentuh',VCC:'Ke 5V'},
+  out(c,L,ok){return ok?{SIG:c._pressed?5:0}:null},
+  draw(c,st){return modBody(['GND','SIG','VCC'],{w:52,h:52,col:'#d43a2f',pow:st.pw})+`<circle cx="16" cy="-30" r="15" fill="${c._pressed?'#f6d36b':'#e7c14a'}" stroke="#a98620"/><path d="M11 -30a5 5 0 0 1 10 0" fill="none" stroke="#8a6d10"/>`;}},
+slider:{name:'Potensiometer geser',pre:'SLIDE',pins:[['1',0,0],['W',1,0],['2',2,0]],box:[-8,-30,112,34],p:{val:512},
+  pd:{'1':'Ujung 1, biasanya ke GND','W':'Wiper, keluaran 0–5V ke pin analog','2':'Ujung 2, biasanya ke 5V'},
+  ui:[{k:'val',t:'rng',l:'Posisi geser',min:0,max:1023,u:''}],
+  out(c,L){const a=L.at(c,'1'),b=L.at(c,'2');if(!a||!b)return null;return {W:a.v+(b.v-a.v)*c.p.val/1023};},
+  draw(c){const x=c.p.val/1023*84+6;return [0,16,32].map(x=>`<line x1="${x}" y1="0" x2="${x}" y2="-6" class="leg"/>`).join('')+`<rect x="-4" y="-26" width="104" height="20" rx="3" fill="#2a2d33"/><rect x="4" y="-17" width="88" height="3" rx="1.5" fill="#111"/><rect x="${x-6}" y="-30" width="12" height="28" rx="2" fill="#e9e6df" stroke="#777"/>`;}},
+tilt:{name:'Saklar kemiringan (tilt)',pre:'TILT',pins:[['VCC',0,0],['GND',1,0],['DO',2,0]],box:[-12,-62,56,66],p:{tilt:false},pw:['VCC','GND'],toggle:'tilt',
+  pd:{VCC:'Ke 5V',GND:'Ke GND',DO:'LOW saat dimiringkan'},
+  ui:[{k:'tilt',t:'tog',l:'Sensor dimiringkan'}],
+  out(c,L,ok){return ok?{DO:c.p.tilt?0:5}:null},
+  draw(c,st){return modBody(['VCC','GND','DO'],{w:52,h:40,pow:st.pw})+`<g transform="rotate(${c.p.tilt?-35:0} 16 -46)"><rect x="8" y="-60" width="16" height="22" rx="7" fill="#9aa3ab" stroke="#555"/><circle cx="16" cy="${c.p.tilt?-54:-44}" r="4" fill="#ddd"/></g>`;}},
+keypad:{name:'Keypad 4×4 analog (1 kabel)',pre:'KEY',pins:[['OUT',0,0],['VCC',1,0],['GND',2,0]],box:[-26,-112,84,116],pw:['VCC','GND'],press:true,
+  pd:{OUT:'Satu kabel analog. Tiap tombol memberi nilai berbeda: kira-kira (urutan+1) × 60. Tanpa tekanan = 0.',VCC:'Ke 5V',GND:'Ke GND'},
+  keyAt(lx,ly){const col=Math.floor((lx+20)/19),row=Math.floor((ly+106)/19);return col>=0&&col<4&&row>=0&&row<4?row*4+col:-1;},
+  out(c,L,ok){return ok?{OUT:c._pressed&&c._key>=0?(c._key+1)*60/1023*5:0}:null},
+  st(c){return {k:c._pressed?c._key:-1}},
+  draw(c,st){let s=modBody(['OUT','VCC','GND'],{w:80,h:106,col:'#20242a',pow:null});for(let i=0;i<16;i++){const x=-20+(i%4)*19,y=-106+Math.floor(i/4)*19,on=st.k===i;s+=`<rect x="${x}" y="${y}" width="16" height="16" rx="3" fill="${on?'#ffd63d':'#e9e6df'}" stroke="#555"/><text x="${x+8}" y="${y+11.5}" font-size="9" font-weight="600" text-anchor="middle" fill="#222">${KEYS[i]}</text>`;}return s;}},
+rain:{name:'Sensor hujan',pre:'RAIN',pins:[['VCC',0,0],['GND',1,0],['DO',2,0],['AO',3,0]],box:[-20,-116,88,120],p:{rain:0},pw:['VCC','GND'],
+  pd:{VCC:'Ke 5V',GND:'Ke GND',DO:'LOW saat basah (ambang diatur trimpot)',AO:'Analog: KERING = besar, BASAH = kecil'},
+  ui:[{k:'rain',t:'rng',l:'Banyaknya air hujan',min:0,max:100,u:'%'}],
+  out(c,L,ok){return ok?{AO:(100-c.p.rain*.85)/100*5,DO:c.p.rain>35?0:5}:null},
+  draw(c,st){let s=modBody(['VCC','GND','DO','AO'],{w:84,h:26,pow:st.pw})+`<rect x="-14" y="-112" width="76" height="62" rx="3" fill="#e3e8ee" stroke="#95a0ab"/>`;for(let i=0;i<6;i++)s+=`<path d="M-8 ${-106+i*10}h${i%2?58:64}" stroke="#c49a3a" stroke-width="3"/>`;for(let i=0;i<Math.round(c.p.rain/12);i++)s+=`<circle cx="${(i*37)%66-8}" cy="${-100+(i*23)%50}" r="3" fill="#5aa9ee" opacity=".85"/>`;return s+valTxt(24,-116+2,c.p.rain+'%');}},
+water:{name:'Sensor ketinggian air',pre:'AIR',pins:[['S',0,0],['+',1,0],['-',2,0]],box:[-12,-132,56,136],p:{lvl:30},pw:['+','-'],
+  pd:{S:'Analog: makin tinggi air makin besar','+':'Ke 5V','-':'Ke GND'},
+  ui:[{k:'lvl',t:'rng',l:'Tinggi air di sensor',min:0,max:100,u:'%'}],
+  out(c,L,ok){return ok?{S:c.p.lvl>0?0.6+c.p.lvl*0.032:0}:null},
+  draw(c,st){let s=`<rect x="-8" y="-128" width="48" height="122" rx="3" fill="#d4372b" stroke="#8f2219"/>`;for(let i=0;i<10;i++)s+=`<rect x="${-2+(i%2)*6}" y="${-122+i*10}" width="36" height="3" fill="#d9b44a"/>`;
+    s+=`<rect x="-10" y="${-8-c.p.lvl*1.15}" width="52" height="${c.p.lvl*1.15}" fill="#5aa9ee" opacity=".45"/>`;return s+hdrPins(['S','+','-'])+valTxt(16,-112,c.p.lvl+'%');}},
+pulse:{name:'Sensor detak jantung',pre:'PULSE',pins:[['S',0,0],['+',1,0],['-',2,0]],box:[-22,-74,76,78],p:{bpm:75},pw:['+','-'],live:true,
+  pd:{S:'Gelombang analog detak (puncak ±900, dasar ±330)','+':'Ke 5V','-':'Ke GND'},
+  ui:[{k:'bpm',t:'rng',l:'Detak jantung',min:40,max:180,u:' bpm'}],
+  out(c,L,ok){if(!ok)return null;const ph=((performance.now()-RUN.t0)/1000*c.p.bpm/60)%1;const v=1.6+2.8*Math.exp(-(((ph-.12)/.035)**2))+.6*Math.exp(-(((ph-.32)/.06)**2));return {S:v};},
+  st(c){const ph=RUN.on?((performance.now()-RUN.t0)/1000*c.p.bpm/60)%1:.5;return {beat:ph<.2?1:0};},
+  draw(c,st){return hdrPins(['S','+','-'])+`<circle cx="16" cy="-40" r="30" fill="#2a2d33"/><path d="M16 ${-24-(st.beat?3:0)}c-16-10-22-18-18-26c4-7 13-6 18 1c5-7 14-8 18-1c4 8-2 16-18 26z" fill="${st.beat?'#ff3b5c':'#a22a3e'}"/>`+(st.beat?`<circle cx="16" cy="-40" r="20" fill="#ff3b5c" opacity=".35" filter="url(#glow)"/>`:'')+valTxt(16,-66,c.p.bpm+' bpm');}},
+vib:{name:'Sensor getaran SW-420',pre:'VIB',pins:[['VCC',0,0],['GND',1,0],['DO',2,0]],box:[-12,-62,56,66],p:{shake:false},pw:['VCC','GND'],toggle:'shake',tap:300,
+  pd:{VCC:'Ke 5V',GND:'Ke GND',DO:'HIGH saat ada getaran'},
+  ui:[{k:'shake',t:'tog',l:'Getaran terus-menerus'}],
+  out(c,L,ok){const sp=performance.now()-(c._spike||0)<300;return ok?{DO:c.p.shake||sp?5:0}:null},
+  draw(c,st){const sh=c.p.shake||performance.now()-(c._spike||0)<300;return modBody(['VCC','GND','DO'],{w:52,h:44,pow:st.pw})+`<rect x="8" y="-58" width="16" height="22" rx="3" fill="#c7cdd3" stroke="#6c757d" transform="translate(${sh?(anim()%2?2:-2):0} 0)"/>`+(sh?`<path d="M2 -52l-6 4 6 4M30 -52l6 4-6 4" stroke="#ff6a2b" fill="none" stroke-width="1.6"/>`:'');}},
+hall:{name:'Sensor magnet Hall KY-003',pre:'HALL',pins:[['S',0,0],['+',1,0],['-',2,0]],box:[-12,-62,56,66],p:{mag:false},pw:['+','-'],toggle:'mag',
+  pd:{S:'LOW saat ada magnet di dekat sensor','+':'Ke 5V','-':'Ke GND'},
+  ui:[{k:'mag',t:'tog',l:'Magnet didekatkan'}],
+  out(c,L,ok){return ok?{S:c.p.mag?0:5}:null},
+  draw(c,st){return modBody(['S','+','-'],{w:52,h:34,pow:st.pw})+`<rect x="10" y="-46" width="12" height="10" fill="#222"/>`+(c.p.mag?`<rect x="0" y="-60" width="32" height="10" rx="2" fill="#d4372b"/><rect x="16" y="-60" width="16" height="10" rx="2" fill="#2f6fe0"/><text x="8" y="-52.5" font-size="7" fill="#fff" text-anchor="middle">N</text><text x="24" y="-52.5" font-size="7" fill="#fff" text-anchor="middle">S</text>`:'');}},
+reed:{name:'Saklar magnet pintu (reed MC-38)',pre:'PINTU',pins:[['1',0,0],['2',2,0]],box:[-10,-50,78,54],p:{closed:true},toggle:'closed',
+  pd:{'1':'Kabel saklar (ke pin dengan INPUT_PULLUP)','2':'Kabel saklar (ke GND). Tersambung saat pintu tertutup'},
+  ui:[{k:'closed',t:'tog',l:'Pintu tertutup (magnet menempel)'}],
+  inner:c=>c.p.closed?[['1','2']]:[],
+  draw(c){return `<rect x="-8" y="-50" width="74" height="48" fill="transparent"/><path d="M0 0V-14M32 0V-14" stroke="#ddd" stroke-width="2.5"/><rect x="-6" y="-30" width="44" height="16" rx="3" fill="#f2f0ea" stroke="#999"/><rect x="${c.p.closed?-6:22}" y="-48" width="44" height="14" rx="3" fill="#f2f0ea" stroke="#999"/>`+valTxt(16,-36+(c.p.closed?0:-14)-12,c.p.closed?'tertutup':'TERBUKA');}},
+ntc:{name:'Sensor suhu NTC (termistor)',pre:'NTC',pins:[['VCC',0,0],['GND',1,0],['AO',2,0]],box:[-12,-62,56,66],p:{temp:28},pw:['VCC','GND'],
+  pd:{VCC:'Ke 5V',GND:'Ke GND',AO:'Pembagi tegangan dengan 10kΩ. Makin panas, nilai makin KECIL. Pakai rumus Steinhart (B = 3950).'},
+  ui:[{k:'temp',t:'rng',l:'Suhu',min:-10,max:110,u:'°C'}],
+  out(c,L,ok){if(!ok)return null;const R=10000*Math.exp(3950*(1/(c.p.temp+273.15)-1/298.15));return {AO:5*R/(R+10000)};},
+  draw(c,st){return modBody(['VCC','GND','AO'],{w:52,h:36,pow:st.pw})+`<line x1="16" y1="-36" x2="16" y2="-46" class="leg"/><ellipse cx="16" cy="-52" rx="6" ry="8" fill="#1f5fa0"/>`+valTxt(16,-64,c.p.temp+'°C');}},
+mq135:{name:'Sensor kualitas udara MQ-135',pre:'UDARA',pins:[['VCC',0,0],['GND',1,0],['AO',2,0]],box:[-12,-74,56,78],p:{ppm:450},pw:['VCC','GND'],
+  pd:{VCC:'Ke 5V',GND:'Ke GND',AO:'Analog: makin kotor udara (CO₂, asap, amonia) makin besar. ppm ≈ nilai × 2'},
+  ui:[{k:'ppm',t:'rng',l:'Kadar polutan (setara CO₂)',min:350,max:2000,u:' ppm'}],
+  out(c,L,ok){return ok?{AO:c.p.ppm/2/1023*5}:null},
+  draw(c,st){let s=modBody(['VCC','GND','AO'],{w:56,h:30,col:'#1f6f4a',pow:st.pw})+`<circle cx="16" cy="-46" r="20" fill="#c6ccd2" stroke="#7d868f"/><circle cx="16" cy="-46" r="14" fill="#9aa3ab"/>`;for(let i=-3;i<=3;i++)s+=`<line x1="${16+i*4}" y1="-59" x2="${16+i*4}" y2="-33" stroke="#6c757d"/>`;return s+valTxt(16,-70,c.p.ppm+' ppm');}},
+uv:{name:'Sensor UV GUVA-S12SD',pre:'UV',pins:[['VCC',0,0],['GND',1,0],['OUT',2,0]],box:[-12,-62,56,66],p:{idx:5},pw:['VCC','GND'],
+  pd:{VCC:'Ke 5V',GND:'Ke GND',OUT:'Analog: indeks UV ≈ tegangan × 10 (nilai × 5 / 1023 × 10)'},
+  ui:[{k:'idx',t:'rng',l:'Indeks UV (sinar matahari)',min:0,max:11,u:''}],
+  out(c,L,ok){return ok?{OUT:c.p.idx*0.1}:null},
+  draw(c,st){return modBody(['VCC','GND','OUT'],{w:52,h:40,col:'#5b2a86',pow:st.pw})+`<rect x="11" y="-30" width="10" height="8" fill="#ddd"/><circle cx="16" cy="-50" r="${6+c.p.idx}" fill="#ffd23d" opacity=".5"/>`+valTxt(16,-60,'UV '+c.p.idx);}},
+sharp:{name:'Sensor jarak IR Sharp GP2Y0A21',pre:'SHARP',pins:[['VO',0,0],['GND',1,0],['VCC',2,0]],box:[-22,-48,76,52],p:{dist:30},pw:['VCC','GND'],
+  pd:{VO:'Analog: makin dekat makin besar. jarak (cm) ≈ 27,86 ÷ tegangan',GND:'Ke GND',VCC:'Ke 5V'},
+  ui:[{k:'dist',t:'rng',l:'Jarak benda',min:10,max:80,u:' cm'}],
+  out(c,L,ok){return ok?{VO:clamp(27.86/c.p.dist,0,3.1)}:null},
+  draw(c,st){return hdrPins(['VO','GND','VCC'],true)+`<rect x="-18" y="-40" width="68" height="26" rx="5" fill="#2a2d33"/><rect x="-10" y="-36" width="18" height="18" rx="2" fill="#4a3060"/><rect x="24" y="-36" width="18" height="18" rx="2" fill="#4a3060"/>`+valTxt(16,-44,c.p.dist+' cm');}},
+tm1637:{name:'7-segment 4 digit TM1637',pre:'TM',pins:[['CLK',0,0],['DIO',1,0],['VCC',2,0],['GND',3,0]],box:[-58,-70,164,74],pw:['VCC','GND'],
+  pd:{CLK:'Clock, ke pin digital (pustaka TM1637Display)',DIO:'Data, ke pin digital',VCC:'Ke 5V',GND:'Ke GND'},
+  st(c,L){const h=RUN.on&&c._pw?hwFor(c,L,'CLK',HW.tm):null;return {seg:h&&h.on?h.seg.join(','):'',br:h?h.br:7};},
+  draw(c,st){const sg=st.seg?st.seg.split(',').map(Number):[0,0,0,0];let s=hdrPins(['CLK','DIO','VCC','GND'])+`<rect x="-54" y="-66" width="156" height="54" rx="4" fill="#1f4f9e"/><rect x="-46" y="-60" width="140" height="42" rx="2" fill="#111"/>`;
+    const on=(d,b)=>sg[d]&b?'#ff3b2f':'#33201f';
+    for(let d=0;d<4;d++){const X=-38+d*32+(d>1?6:0),Y=-56,W=16,H=15;s+=`<g transform="skewX(-6)"><rect x="${X+2}" y="${Y}" width="${W-4}" height="3" fill="${on(d,1)}"/><rect x="${X+W-2}" y="${Y+2}" width="3" height="${H-2}" fill="${on(d,2)}"/><rect x="${X+W-2}" y="${Y+H+2}" width="3" height="${H-2}" fill="${on(d,4)}"/><rect x="${X+2}" y="${Y+2*H}" width="${W-4}" height="3" fill="${on(d,8)}"/><rect x="${X-1}" y="${Y+H+2}" width="3" height="${H-2}" fill="${on(d,16)}"/><rect x="${X-1}" y="${Y+2}" width="3" height="${H-2}" fill="${on(d,32)}"/><rect x="${X+2}" y="${Y+H}" width="${W-4}" height="3" fill="${on(d,64)}"/></g>`;}
+    const col=sg[1]&128?'#ff3b2f':'#33201f';return s+`<circle cx="25" cy="-46" r="2" fill="${col}"/><circle cx="25" cy="-32" r="2" fill="${col}"/>`;}},
+mx8:{name:'Matriks LED 8×8 MAX7219',pre:'MTX',pins:[['VCC',0,0],['GND',1,0],['DIN',2,0],['CS',3,0],['CLK',4,0]],box:[-26,-128,116,132],pw:['VCC','GND'],
+  pd:{VCC:'Ke 5V',GND:'Ke GND',DIN:'Data, ke pin digital (pustaka LedControl)',CS:'Chip select, ke pin digital',CLK:'Clock, ke pin digital'},
+  st(c,L){const h=RUN.on&&c._pw?hwFor(c,L,'DIN',HW.mx):null;return {m:h&&!h.off?h.m.join(','):''};},
+  draw(c,st){const m=st.m?st.m.split(',').map(Number):Array(8).fill(0);let s=hdrPins(['VCC','GND','DIN','CS','CLK'])+`<rect x="-22" y="-124" width="108" height="108" rx="3" fill="#1d1d1d"/>`;
+    for(let r=0;r<8;r++)for(let k=0;k<8;k++){const on=m[r]&(0x80>>k);const x=-12+k*12.6,y=-114+r*12.6;s+=(on?`<circle cx="${x+1}" cy="${y+1}" r="8" fill="#ff2d2d" opacity=".35" filter="url(#glow)"/>`:'')+`<circle cx="${x+1}" cy="${y+1}" r="4.6" fill="${on?'#ff3b2f':'#3a2422'}"/>`;}return s;}},
+vibe:{name:'Motor getar (vibrator)',pre:'GETAR',pins:[['IN',0,0],['VCC',1,0],['GND',2,0]],box:[-12,-62,56,66],pw:['VCC','GND'],
+  pd:{IN:'HIGH atau PWM = bergetar',VCC:'Ke 5V',GND:'Ke GND'},
+  st(c,L){const v=L.at(c,'IN');const s=c._pw&&v?+(clamp(v.v/5,0,1)).toFixed(2):0;return {s,f:s>0?anim():0};},
+  draw(c,st){const o=st.s>0?(st.f%2?2.5:-2.5)*st.s:0;return modBody(['IN','VCC','GND'],{w:52,h:30,col:'#5c5f66',pow:st.pw})+`<g transform="translate(${o} 0)"><circle cx="16" cy="-46" r="13" fill="#b8bec4" stroke="#6c757d"/><circle cx="16" cy="-46" r="4" fill="#555"/></g>`+(st.s>0?`<path d="M-2 -54l-5 8 5 8M34 -54l5 8-5 8" stroke="#ff6a2b" fill="none" stroke-width="1.6"/>`:'');}},
+pump:{name:'Pompa air mini + driver',pre:'POMPA',pins:[['IN',0,0],['VCC',1,0],['GND',2,0]],box:[-22,-112,80,116],pw:['VCC','GND'],
+  pd:{IN:'HIGH = pompa menyala (lewat driver/relay)',VCC:'Ke 5V',GND:'Ke GND'},
+  st(c,L){const v=L.at(c,'IN');const on=c._pw&&v&&v.v>2.5?1:0;return {on,f:on?anim():0};},
+  draw(c,st){let s=modBody(['IN','VCC','GND'],{w:60,h:30,col:'#a3262a',pow:st.pw})+`<rect x="0" y="-70" width="32" height="40" rx="6" fill="#2b2b2b"/><rect x="26" y="-90" width="6" height="24" fill="#88c9ef" opacity=".8"/><path d="M29 -90h16" stroke="#88c9ef" stroke-width="6" opacity=".8"/>`;
+    if(st.on)for(let i=0;i<3;i++)s+=`<circle cx="48" cy="${-86+((st.f*5+i*10)%30)}" r="2.6" fill="#3a95e0"/>`;return s+valTxt(16,-100,st.on?'MENGALIR':'mati');}},
+lock:{name:'Kunci solenoid + driver',pre:'KUNCI',pins:[['IN',0,0],['VCC',1,0],['GND',2,0]],box:[-22,-82,80,86],pw:['VCC','GND'],
+  pd:{IN:'HIGH = solenoid menarik, kunci TERBUKA',VCC:'Ke 5V',GND:'Ke GND'},
+  st(c,L){const v=L.at(c,'IN');return {on:c._pw&&v&&v.v>2.5?1:0};},
+  draw(c,st){return modBody(['IN','VCC','GND'],{w:60,h:28,col:'#1f4f9e',pow:st.pw})+`<rect x="-14" y="-64" width="46" height="28" rx="3" fill="#b8bec4" stroke="#6c757d"/><rect x="${st.on?28:40}" y="-56" width="20" height="12" rx="2" fill="#d9b44a" stroke="#8d6c22"/>`+valTxt(16,-70,st.on?'TERBUKA':'terkunci');}},
+stepper:{name:'Motor stepper 28BYJ-48 + ULN2003',pre:'STEP',pins:[['IN1',0,0],['IN2',1,0],['IN3',2,0],['IN4',3,0],['+',4,0],['-',5,0]],box:[-18,-132,116,136],pw:['+','-'],
+  pd:{IN1:'Ke pin digital (urutan pin di Stepper: IN1, IN3, IN2, IN4)',IN2:'Ke pin digital',IN3:'Ke pin digital',IN4:'Ke pin digital','+':'Ke 5V','-':'Ke GND'},
+  st(c,L){const h=c._pw?hwFor(c,L,'IN1',HW.stp):null;const a=h!=null?h:(c._ang||0);c._ang=a;return {a:Math.round(a)};},
+  draw(c,st){let s=modBody(['IN1','IN2','IN3','IN4','+','-'],{w:112,h:34,col:'#1f6f4a',pow:st.pw})+`<rect x="2" y="-30" width="34" height="14" fill="#222"/><circle cx="40" cy="-86" r="40" fill="#b8bec4" stroke="#6c757d"/><circle cx="40" cy="-86" r="30" fill="#d0d5da"/>`;
+    return s+`<g transform="rotate(${st.a||0} 40 -86)"><rect x="37" y="-118" width="6" height="32" rx="2" fill="#d9b44a"/><circle cx="40" cy="-86" r="6" fill="#d9b44a"/></g>`+valTxt(40,-124,(((st.a||0)%360)+360)%360+'°');}},
+});
+for(const k of ['neo8','neoring','joystick','touch','tilt','keypad','rain','water','pulse','vib','hall','ntc','mq135','uv','sharp','tm1637','mx8','vibe','pump','lock','stepper']){const o=DEF[k].st;DEF[k].st=(c,L)=>Object.assign({pw:c._pw?1:0},o?o(c,L):{});}
+DEF.sound.tap=150;
+
 /* ---------- library ---------- */
 const LIB=[
  ['Papan & prototipe','uno',{},'Arduino Uno R3','board papan mikrokontroler atmega328 otak','Otak rangkaian: 14 pin digital (6 bisa PWM ~), 6 input analog, sumber 5V dan 3,3V.'],
@@ -521,7 +670,43 @@ const LIB=[
  ['Pasif','resistor',{ohm:220},'Resistor 220Ω','resistor hambatan tahanan ohm','Pembatas arus untuk LED.'],
  ['Pasif','resistor',{ohm:1000},'Resistor 1kΩ','resistor hambatan tahanan ohm','Hambatan umum untuk sinyal.'],
  ['Pasif','resistor',{ohm:10000},'Resistor 10kΩ','resistor hambatan pull-down pull-up ohm','Untuk pull-down atau pull-up tombol.'],
+ ['Papan & prototipe','bbmini',{},'Breadboard mini 170 lubang','breadboard kecil mini 170 protoboard','Breadboard kecil 17 kolom tanpa rel daya, cocok untuk modul tambahan.'],
+ ['Papan & prototipe','mb102',{},'Modul catu daya MB102','power supply catu daya adaptor 5v 3.3v baterai','Sumber 5V atau 3,3V tambahan untuk rel breadboard, supaya beban besar tidak membebani Arduino.'],
+ ['Cahaya','led',{color:'oranye'},'LED oranye','lampu led orange jingga','Lampu kecil berwarna oranye.'],
+ ['Cahaya','led',{color:'ungu'},'LED ungu','lampu led ungu purple violet uv','Lampu kecil berwarna ungu.'],
+ ['Cahaya','led',{color:'pink'},'LED pink','lampu led pink merah muda','Lampu kecil berwarna merah muda.'],
+ ['Cahaya','neo8',{},'Strip NeoPixel 8 LED (WS2812)','neopixel ws2812 rgb strip addressable warna warni','8 LED warna-warni yang diatur satu per satu lewat 1 kabel data (pustaka Adafruit_NeoPixel).'],
+ ['Cahaya','neoring',{},'Cincin NeoPixel 12 LED','neopixel ring cincin ws2812 jam lingkaran','12 LED RGB melingkar, cocok untuk jam, loading, atau indikator arah.'],
+ ['Cahaya','laser',{},'Modul laser KY-008','laser pointer sinar merah ky-008','Sinar laser merah. HIGH = menyala. Cocok untuk sensor pagar laser.'],
+ ['Input','joystick',{},'Joystick analog KY-023','joystick tuas analog game kontrol robot','Dua sumbu analog (X, Y) dan satu tombol tekan. Klik untuk menekan, atur tuas di tab Info.'],
+ ['Input','touch',{},'Sensor sentuh TTP223','touch sentuh kapasitif tombol sentuh','Tombol sentuh tanpa bagian bergerak. HIGH selama disentuh.'],
+ ['Input','keypad',{},'Keypad 4×4 analog','keypad tombol angka pin password 4x4 matrix','16 tombol hanya dengan 1 kabel analog. Klik tombol pada keypad saat simulasi berjalan.'],
+ ['Input','slider',{},'Potensiometer geser','slider fader geser potensiometer volume','Potensiometer lurus seperti fader mixer audio.'],
+ ['Input','tilt',{},'Saklar kemiringan','tilt kemiringan miring jatuh orientasi','Mendeteksi benda dimiringkan atau terjatuh.'],
+ ['Input','reed',{},'Saklar magnet pintu (reed)','reed magnet pintu jendela door mc-38 keamanan','Tersambung saat pintu tertutup. Pakai INPUT_PULLUP di salah satu kaki.'],
+ ['Sensor','rain',{},'Sensor hujan','hujan rain air basah jemuran cuaca','Panel yang mendeteksi tetesan air. AO turun saat basah, DO LOW saat hujan.'],
+ ['Sensor','water',{},'Sensor ketinggian air','air water level banjir tandon tangki','Mengukur tinggi air pada lempeng sensor. Cocok untuk tandon dan banjir.'],
+ ['Sensor','pulse',{},'Sensor detak jantung','detak jantung heart pulse bpm kesehatan nadi','Mengeluarkan gelombang detak jantung. Hitung puncak per menit untuk BPM.'],
+ ['Sensor','vib',{},'Sensor getaran SW-420','getar vibration gempa ketuk','HIGH saat ada getaran. Klik sensor untuk ketukan sesaat.'],
+ ['Sensor','hall',{},'Sensor magnet Hall KY-003','hall magnet putaran rpm kecepatan roda','LOW saat ada magnet. Bisa untuk menghitung putaran roda.'],
+ ['Sensor','ntc',{},'Sensor suhu NTC (termistor)','ntc termistor suhu thermistor panas','Hambatan berubah karena suhu. Belajar rumus Steinhart-Hart.'],
+ ['Sensor','mq135',{},'Sensor kualitas udara MQ-135','udara polusi co2 asap amonia mq135 kualitas','Mengukur polusi udara (setara CO₂ dalam ppm).'],
+ ['Sensor','uv',{},'Sensor UV GUVA-S12SD','uv ultraviolet matahari sinar kulit','Mengukur indeks UV sinar matahari 0–11.'],
+ ['Sensor','sharp',{},'Sensor jarak IR Sharp','sharp gp2y0a21 jarak infrared analog','Jarak 10–80 cm dengan cahaya inframerah, keluaran analog.'],
+ ['Tampilan','tm1637',{},'7-segment 4 digit TM1637','tm1637 4 digit jam angka timer display','Empat angka dengan titik dua, hanya 2 kabel data (pustaka TM1637Display).'],
+ ['Tampilan','mx8',{},'Matriks LED 8×8 MAX7219','matriks matrix 8x8 max7219 led dot animasi','64 titik LED untuk gambar dan animasi (pustaka LedControl).'],
+ ['Tampilan','bar10',{},'Bargraf LED 10 segmen','bargraf bar graph level meter indikator','10 balok LED berderet untuk level baterai, volume, atau kadar.'],
+ ['Suara & gerak','vibe',{},'Motor getar','getar vibrator vibration haptic gelang','Bergetar saat IN HIGH. Untuk notifikasi tanpa suara.'],
+ ['Suara & gerak','pump',{},'Pompa air mini','pompa air pump siram tanaman akuarium','Pompa 5V untuk penyiram tanaman atau dispenser.'],
+ ['Suara & gerak','lock',{},'Kunci solenoid','solenoid kunci pintu lock brankas','Kunci pintu elektrik: HIGH = terbuka.'],
+ ['Suara & gerak','stepper',{},'Motor stepper 28BYJ-48','stepper motor langkah presisi uln2003','Berputar per langkah dengan tepat (2048 langkah per putaran). Pakai pustaka Stepper.'],
+ ['Pasif','resistor',{ohm:100},'Resistor 100Ω','resistor hambatan ohm','Hambatan kecil.'],
+ ['Pasif','resistor',{ohm:330},'Resistor 330Ω','resistor hambatan ohm led','Pembatas arus LED yang sedikit lebih redup.'],
+ ['Pasif','resistor',{ohm:470},'Resistor 470Ω','resistor hambatan ohm','Hambatan untuk LED atau data NeoPixel.'],
+ ['Pasif','resistor',{ohm:2200},'Resistor 2,2kΩ','resistor hambatan ohm','Hambatan untuk pembagi tegangan.'],
+ ['Pasif','resistor',{ohm:4700},'Resistor 4,7kΩ','resistor hambatan ohm pull-up i2c','Pull-up untuk I2C atau sensor 1-wire.'],
 ];
+{const O=[...new Set(LIB.map(l=>l[0]))];LIB.sort((a,b)=>O.indexOf(a[0])-O.indexOf(b[0]));}
 const CATS=['Semua',...new Set(LIB.map(l=>l[0]))];
 let libCat='Semua';
 function iconSvg(type,props){const d=DEF[type];const c={id:'ic',type,x:0,y:0,r:0,p:Object.assign({},d.p||{},props)};const b=d.box;const pad=4;
@@ -536,7 +721,7 @@ function renderLib(){const q=$('#q').value.trim().toLowerCase();const words=q.sp
 let S={comps:[],wires:[],code:'',ex:null};
 let SEL=null; // {k:'c'|'w', id}
 let VIEW={x:0,y:0,z:1};let VIEW3D=false;
-const HW={mode:[],out:[],tone:[],servo:{},lcd:null,txAt:0};
+const HW={mode:[],out:[],tone:[],servo:{},lcd:null,txAt:0,neo:{},tm:{},mx:{},stp:{}};
 const RUN={on:false,tok:0,t0:0};
 let topoVer=0,outVer=0,propVer=0;
 const UNO=()=>S.comps.find(c=>c.type==='uno');
@@ -570,6 +755,7 @@ function levels(){const key=topoVer+'/'+outVer+'/'+propVer+'/'+RUN.on;if(LV&&LVK
   const U=UNO();
   if(U&&RUN.on){const id=U.id;add(id+'.5V',5,{src:'5V'});add(id+'.3V3',3.3,{src:'3.3V'});add(id+'.VIN',5,{src:'VIN'});add(id+'.GND',0,{src:'GND'});
     for(let p=0;p<20;p++)if(HW.mode[p]===1){const o=HW.out[p];add(id+'.'+pname(p),o/255*5,{pwm:o>0&&o<255,tone:HW.tone[p],src:'pin '+unoLab(pname(p))});}}
+  if(RUN.on)for(const c of S.comps){const d=DEF[c.type];if(d.src){const o=d.src(c);for(const k in o)add(c.id+'.'+k,o[k],{src:c.label});}}
   const adj=new Map();const link=(a,b)=>{if(!adj.has(a))adj.set(a,[]);adj.get(a).push(b);};
   for(const c of S.comps)if(c.type==='resistor'){const a=N.root(c.id+'.1'),b=N.root(c.id+'.2');if(a!==b){link(a,b);link(b,a);}}
   const memo=new Map();
@@ -591,13 +777,13 @@ function checks(){const N=nets(),L=levels(),W=[],U=UNO();
   if(!U)W.push({t:'err',m:'Belum ada papan Arduino Uno. Tambahkan dari daftar komponen.'});
   if(U){const g=N.root(U.id+'.GND');if(N.root(U.id+'.5V')===g)W.push({t:'err',id:U.id,m:'Korsleting: pin 5V tersambung langsung ke GND. Ini bisa merusak papan.'});if(N.root(U.id+'.3V3')===g)W.push({t:'err',id:U.id,m:'Korsleting: pin 3.3V tersambung langsung ke GND.'});}
   for(const [r,e] of L.strong)if(e.short)W.push({t:'err',m:'Bentrok tegangan: '+[...new Set(e.src)].join(' dan ')+' tersambung di jalur yang sama.'});
-  const pin5=U?[N.root(U.id+'.5V'),N.root(U.id+'.3V3'),N.root(U.id+'.VIN')]:[],gnd=U?N.root(U.id+'.GND'):null;
-  for(const c of S.comps){if(c.type==='bb'||c.type==='uno')continue;const d=DEF[c.type];
+  const pin5=U?[N.root(U.id+'.5V'),N.root(U.id+'.3V3'),N.root(U.id+'.VIN')]:[],gnd=U?N.root(U.id+'.GND'):null;for(const c of S.comps)if(c.type==='mb102')pin5.push(N.root(c.id+'.V+'));
+  for(const c of S.comps){if(c.type==='bb'||c.type==='uno'||c.type==='bbmini')continue;const d=DEF[c.type];
     const roots=d.pins.map(p=>N.root(c.id+'.'+p[0]));const conn=roots.some(r=>N.comps.get(r).size>1);c._nr=false;
     if(!conn){W.push({t:'info',id:c.id,m:`${c.label} belum terhubung ke apa pun.`});continue;}
     if(c.type==='led'){const ok=[...N.comps.get(roots[0]),...N.comps.get(roots[1])].some(id=>byId(id)?.type==='resistor');if(!ok){c._nr=true;W.push({t:'warn',id:c.id,m:`${c.label} tidak memakai resistor. Di dunia nyata LED bisa terbakar. Tambahkan resistor 220Ω.`});}
       if(RUN.on){const st=d.st(c,L);if(st.rev)W.push({t:'warn',id:c.id,m:`${c.label} sepertinya terbalik: kaki panjang (A) harus ke sisi positif.`});}}
-    if(d.pw){const v=N.root(c.id+'.'+d.pw[0]),g=N.root(c.id+'.'+d.pw[1]);if(!pin5.includes(v)||g!==gnd){const vv=L.at(c,d.pw[0]);if(!(RUN.on&&c._pw))W.push({t:'warn',id:c.id,m:`${c.label} belum mendapat daya: hubungkan ${d.pw[0]} ke 5V dan ${d.pw[1]} ke GND.`});}}
+    if(d.pw){const v=N.root(c.id+'.'+d.pw[0]),g=N.root(c.id+'.'+d.pw[1]);const gOk=g===gnd||S.comps.some(m=>m.type==='mb102'&&N.root(m.id+'.GND')===g);if(!pin5.includes(v)||!gOk){const vv=L.at(c,d.pw[0]);if(!(RUN.on&&c._pw))W.push({t:'warn',id:c.id,m:`${c.label} belum mendapat daya: hubungkan ${d.pw[0]} ke 5V dan ${d.pw[1]} ke GND.`});}}
     if(c.type==='tlight'&&N.root(c.id+'.GND')!==gnd)W.push({t:'warn',id:c.id,m:`${c.label}: pin GND modul belum ke GND.`});
     if(c.type==='lcd'&&U&&(N.root(c.id+'.SDA')!==N.root(U.id+'.A4')||N.root(c.id+'.SCL')!==N.root(U.id+'.A5')))W.push({t:'warn',id:c.id,m:`${c.label}: SDA harus ke A4 (atau SDA) dan SCL ke A5 (atau SCL).`});}
   for(const [k,m] of RTW)W.push({t:'warn',m});
@@ -662,7 +848,7 @@ function renderInfo(){const el=$('#info');
     h+=`<div class="row">${c.type!=='uno'&&c.type!=='bb'?'<button class="pbtn" id="iRot">Putar 90°</button>':''}<button class="pbtn" id="iDup">Duplikat</button><button class="pbtn danger" id="iDel">Hapus</button></div>`;
     el.innerHTML=h;
     el.querySelectorAll('[data-k]').forEach(inp=>inp.addEventListener('input',()=>{const k=inp.dataset.k;const u=d.ui.find(x=>x.k===k);let v=inp.type==='checkbox'?inp.checked:inp.value;if(u.t==='rng'||(u.t==='sel'&&typeof (d.p||{})[k]==='number'))v=+v;
-      if(u.t!=='rng')snap();c.p[k]=v;if(u.t==='rng'){const o=$('#o_'+k);if(o)o.textContent=v+u.u;}propVer++;if(c.type==='switch')topoVer++;kick();save();}));
+      if(u.t!=='rng')snap();c.p[k]=v;if(u.t==='rng'){const o=$('#o_'+k);if(o)o.textContent=v+u.u;}propVer++;if(DEF[c.type].inner)topoVer++;kick();save();}));
     $('#iRot')?.addEventListener('click',()=>rotateSel());$('#iDel').addEventListener('click',()=>delSel());$('#iDup').addEventListener('click',()=>dupSel());return;}
   if(SEL&&SEL.k==='w'){const w=S.wires.find(x=>x.id===SEL.id);if(!w){SEL=null;return renderInfo();}
     el.innerHTML=`<h2>Kabel jumper</h2><p class="lead">Dari <b>${esc(refLabel(w.a))}</b> ke <b>${esc(refLabel(w.b))}</b>.</p><h3>Warna kabel</h3><div class="sw">${['#e0312b','#222222',...WCOL].map(c=>`<button data-c="${c}" style="background:${c}" aria-pressed="${c===w.color}" aria-label="warna ${c}"></button>`).join('')}</div><p class="lead" style="margin-top:12px">Merah untuk 5V dan hitam untuk GND memudahkan pengecekan. Warna tidak memengaruhi listrik.</p><div class="row"><button class="pbtn" id="wStraight">Luruskan jalur</button><button class="pbtn danger" id="wDel">Hapus kabel</button></div>`;
@@ -712,10 +898,11 @@ cv.addEventListener('pointerdown',ev=>{cv.setPointerCapture(ev.pointerId);PTR.se
   if(t.dataset.w){select({k:'w',id:t.dataset.w});return;}
   const g=t.closest('.comp');
   if(g){const c=byId(g.dataset.id);
+    if(RUN.on&&DEF[c.type].keyAt){const [lx,ly]=rot((wx-c.x)*G,(wy-c.y)*G,(4-(c.r||0))&3);c._key=DEF[c.type].keyAt(lx,ly);}
     if(RUN.on&&DEF[c.type].press){c._pressed=true;c._pt=performance.now();pressC=c;topoVer++;kick();return;}
-    if(RUN.on&&c.type==='sound'){c._spike=performance.now();propVer++;kick();setTimeout(()=>{propVer++;kick();},160);return;}
+    if(RUN.on&&DEF[c.type].tap&&!(DEF[c.type].toggle&&ev.shiftKey)){c._spike=performance.now();propVer++;kick();setTimeout(()=>{propVer++;kick();},DEF[c.type].tap+10);return;}
     if(VIEW3D){flash('Tampilan 3/4 untuk melihat. Pilih “Atas” untuk merakit dan memindahkan komponen.');return;}
-    if(RUN.on&&DEF[c.type].toggle){const k=DEF[c.type].toggle;c.p[k]=!c.p[k];propVer++;if(c.type==='switch')topoVer++;SEL={k:'c',id:c.id};renderInfo();showTab('info');kick();save();return;}
+    if(RUN.on&&DEF[c.type].toggle){const k=DEF[c.type].toggle;c.p[k]=!c.p[k];propVer++;if(DEF[c.type].inner)topoVer++;SEL={k:'c',id:c.id};renderInfo();showTab('info');kick();save();return;}
     if(!SEL||SEL.id!==c.id)select({k:'c',id:c.id});
     const kids=c.type==='bb'?S.comps.filter(o=>o!==c&&o.type!=='bb'&&o.type!=='uno'&&pinsOf(o).every(p=>{const [x,y]=pinAbs(o,p);const lx=x-c.x,ly=y-c.y;return lx>=1&&lx<=30&&Object.values(ROWY).includes(ly);})):[];
     drag={c,ox:wx-c.x,oy:wy-c.y,sx:c.x,sy:c.y,kids:kids.map(k=>[k,k.x-c.x,k.y-c.y]),moved:false};return;}
@@ -738,7 +925,7 @@ cv.addEventListener('wheel',ev=>{ev.preventDefault();{const g=ev.target.closest&
 function zoomBy(f){const r=cv.getBoundingClientRect();const cx=r.width/2,cy=r.height/2;const z=clamp(VIEW.z*f,.25,3);VIEW.x=cx-(cx-VIEW.x)*z/VIEW.z;VIEW.y=cy-(cy-VIEW.y)*z/VIEW.z;VIEW.z=z;applyView();}
 /* ===== Tampilan 3D interaktif (Three.js, dimuat saat dibutuhkan) ===== */
 const T3={ready:false,loading:null,on:false,topo:'',tex:new Map(),body:new Map(),objs:[],leds:[],btns:[],hit:[],raf:0};
-const SLAB={uno:4,bb:10,lcd:10,seg7:6,servo:20,hcsr04:5,motor:8,relay:8,tlight:5,dht:6,pir:5,ir:4,soil:3,gas:5,flame:4,sound:4,ldr:3,lm35:3,pot:6,button:5,switch:5,buzzer:9};
+const SLAB={uno:4,bb:10,lcd:10,seg7:6,servo:20,hcsr04:5,motor:8,relay:8,tlight:5,dht:6,pir:5,ir:4,soil:3,gas:5,flame:4,sound:4,ldr:3,lm35:3,pot:6,button:5,switch:5,buzzer:9,mb102:6,bbmini:10,neo8:3,neoring:3,laser:4,joystick:5,touch:3,slider:4,tilt:3,keypad:4,rain:3,water:3,pulse:3,vib:3,hall:3,reed:6,ntc:3,mq135:5,uv:3,sharp:5,tm1637:5,mx8:6,bar10:5,vibe:4,pump:8,lock:8,stepper:6};
 function load3D(){if(window.THREE)return Promise.resolve();if(T3.loading)return T3.loading;
   T3.loading=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js';s.onload=()=>window.THREE?ok():no();s.onerror=no;document.head.appendChild(s);setTimeout(()=>no(new Error('timeout')),15000);});
   T3.loading.catch(()=>{T3.loading=null;});return T3.loading;}
@@ -827,13 +1014,13 @@ function tick3D(){if(!T3.on)return;T3.raf=requestAnimationFrame(tick3D);
   for(const bt of T3.btns)bt.cap.position.y=bt.y-(bt.c._pressed?2.6:0);
   T3.R.render(T3.sc,T3.cam);}
 /* kontrol: seret = putar, klik kanan / Shift / dua jari = geser, gulir / cubit = zoom, klik = tekan tombol / pilih komponen */
-function pick3D(ev){const r=T3.R.domElement.getBoundingClientRect();const v=new T3.TH.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);T3.ray.setFromCamera(v,T3.cam);const h=T3.ray.intersectObjects(T3.hit,false)[0];return h?h.object.userData:null;}
+function pick3D(ev){const r=T3.R.domElement.getBoundingClientRect();const v=new T3.TH.Vector2((ev.clientX-r.left)/r.width*2-1,-(ev.clientY-r.top)/r.height*2+1);T3.ray.setFromCamera(v,T3.cam);const h=T3.ray.intersectObjects(T3.hit,false)[0];return h?Object.assign({pt:h.point},h.object.userData):null;}
 function bind3D(){const el=T3.R.domElement;el.style.touchAction='none';const P3=new Map();let mode=null,start=null,last=null,moved=0,pin0=null,down=null;
   el.addEventListener('contextmenu',e=>e.preventDefault());
   el.addEventListener('pointerdown',ev=>{el.setPointerCapture(ev.pointerId);P3.set(ev.pointerId,[ev.clientX,ev.clientY]);moved=0;
     if(P3.size===2){const [a,b]=[...P3.values()];pin0={d:Math.hypot(a[0]-b[0],a[1]-b[1]),r:T3.orb.r,m:[(a[0]+b[0])/2,(a[1]+b[1])/2]};mode='pinch';return;}
     start=last=[ev.clientX,ev.clientY];down=pick3D(ev);mode=(ev.button===2||ev.shiftKey)?'pan':'rot';
-    const c=down&&down.id&&byId(down.id);if(c&&RUN.on&&DEF[c.type].press){c._pressed=true;c._pt=performance.now();pressC=c;topoVer++;kick();mode=null;}});
+    const c=down&&down.id&&byId(down.id);if(c&&RUN.on&&DEF[c.type].keyAt&&down.pt){const [lx,ly]=rot(down.pt.x-c.x*G,down.pt.z-c.y*G,(4-(c.r||0))&3);c._key=DEF[c.type].keyAt(lx,ly);}if(c&&RUN.on&&DEF[c.type].press){c._pressed=true;c._pt=performance.now();pressC=c;topoVer++;kick();mode=null;}});
   el.addEventListener('pointermove',ev=>{if(P3.has(ev.pointerId))P3.set(ev.pointerId,[ev.clientX,ev.clientY]);
     if(mode==='pinch'&&P3.size===2){const [a,b]=[...P3.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);T3.orb.r=pin0.r*pin0.d/d;const m=[(a[0]+b[0])/2,(a[1]+b[1])/2];panBy(m[0]-pin0.m[0],m[1]-pin0.m[1]);pin0.m=m;camUpd();return;}
     if(!mode||!last){hover3D(ev);return;}const dx=ev.clientX-last[0],dy=ev.clientY-last[1];last=[ev.clientX,ev.clientY];moved+=Math.abs(dx)+Math.abs(dy);
@@ -849,8 +1036,8 @@ function bind3D(){const el=T3.R.domElement;el.style.touchAction='none';const P3=
     T3.orb.r*=Math.exp(ev.deltaY*.0012);camUpd();},{passive:false});}
 function panBy(dx,dy){const o=T3.orb,k=o.r*.0011;const sx=Math.cos(o.th),sz=-Math.sin(o.th);const fx=Math.sin(o.th),fz=Math.cos(o.th);o.tx+=-dx*k*sx-dy*k*fx;o.tz+=-dx*k*sz-dy*k*fz;}
 function click3D(u){if(u.wid){select({k:'w',id:u.wid});return;}const c=u.id&&byId(u.id);if(!c)return;
-  if(RUN.on&&c.type==='sound'){c._spike=performance.now();propVer++;kick();setTimeout(()=>{propVer++;kick();},160);return;}
-  if(RUN.on&&DEF[c.type].toggle){const k=DEF[c.type].toggle;c.p[k]=!c.p[k];propVer++;if(c.type==='switch')topoVer++;SEL={k:'c',id:c.id};renderInfo();showTab('info');kick();save();return;}
+  if(RUN.on&&DEF[c.type].tap){c._spike=performance.now();propVer++;kick();setTimeout(()=>{propVer++;kick();},DEF[c.type].tap+10);return;}
+  if(RUN.on&&DEF[c.type].toggle){const k=DEF[c.type].toggle;c.p[k]=!c.p[k];propVer++;if(DEF[c.type].inner)topoVer++;SEL={k:'c',id:c.id};renderInfo();showTab('info');kick();save();return;}
   select({k:'c',id:c.id});}
 function hover3D(ev){const u=pick3D(ev);const tip=$('#tip');const c=u&&u.id&&byId(u.id);T3.R.domElement.style.cursor=c?(RUN.on&&(DEF[c.type].press||DEF[c.type].toggle||c.type==='sound')?'pointer':'help'):u&&u.wid?'pointer':'grab';
   if(!c){tip.hidden=true;return;}const d=DEF[c.type];const act=RUN.on?(d.press?'Klik dan tahan untuk menekan':d.toggle||c.type==='sound'?'Klik untuk memicu':(d.ui||[]).some(x=>x.t==='rng')?'Gulir untuk mengubah nilai':''):'Klik untuk melihat info';
@@ -928,7 +1115,9 @@ function transpile(src){let {out:s,strs}=protect(src);const ints=new Set(),fns=[
   s=s.replace(/\bB([01]{1,8})\b/g,'0b$1').replace(/\b(0x[0-9a-fA-F]+|\d+)(?:UL|ul|LU|lu|L|l|U|u)\b/g,'$1');
   s=s.replace(/sizeof\s*\(\s*(\w+)\s*\)\s*\/\s*sizeof\s*\(\s*\1\s*\[\s*0\s*\]\s*\)/g,'$1.length');
   s=s.replace(new RegExp('\\(\\s*(?:'+TYPES+')\\s*\\)','g'),'');
-  s=s.replace(/^(\s*)(Servo|LiquidCrystal_I2C|DHT)\s+(\w+)\s*(?:\(([^)]*)\))?\s*;/gm,(m,i,cls,n,a)=>`${i}let ${n} = new ${cls}(${a||''});`);
+  s=s.replace(/^(\s*)(Servo|LiquidCrystal_I2C|DHT|Adafruit_NeoPixel|TM1637Display|LedControl|Stepper)\s+(\w+)\s*=\s*\2\s*\(([^)]*)\)\s*;/gm,(m,i,cls,n,a)=>`${i}let ${n} = new ${cls}(${a||''});`);
+  s=s.replace(/^(\s*)(Servo|LiquidCrystal_I2C|DHT|Adafruit_NeoPixel|TM1637Display|LedControl|Stepper)\s+(\w+)\s*(?:\(([^)]*)\))?\s*;/gm,(m,i,cls,n,a)=>`${i}let ${n} = new ${cls}(${a||''});`);
+  s=s.replace(/\bB([01]{1,8})\b/g,'0b$1');
   s=s.replace(new RegExp('^([ \\t]*)(?:static\\s+|inline\\s+)?(?:'+TYPES+')\\s*\\*?\\s+(\\w+)\\s*\\(([^)]*)\\)\\s*;','gm'),(m,i,n)=>['if','while','for','return','switch'].includes(n)?m:'');
   s=s.replace(new RegExp('^(\\s*)(?:static\\s+|inline\\s+)?(?:'+TYPES+')\\s*\\*?\\s+(\\w+)\\s*\\(([^)]*)\\)(\\s*)\\{','gm'),(m,i,n,p,sp)=>{fns.push(n);const ps=p.trim()&&p.trim()!=='void'?p.split(',').map(x=>{const mm=x.trim().replace(/\[\s*\w*\s*\]/g,'').replace(/=.*$/,'').trim().match(/(\w+)$/);return mm?mm[1]:'_';}).join(', '):'';return `${i}async function ${n}(${ps})${sp}{`;});
   s=s.replace(new RegExp('\\b(?:(?:static|volatile)\\s+)*('+TYPES+')\\s+([A-Za-z_]\\w*(?:\\s*\\[[^\\]]*\\])*(?:\\s*,\\s*[A-Za-z_]\\w*(?:\\s*\\[[^\\]]*\\])*)*)\\s*;','g'),(m,t,list)=>{if(t==='void')return m;const init=t==='String'?'""':/bool/.test(t)?'false':'0';
@@ -941,6 +1130,7 @@ function transpile(src){let {out:s,strs}=protect(src);const ints=new Set(),fns=[
   s=s.replace(/\.length\s*\(\s*\)/g,'.length').replace(/\bisnan\s*\(/g,'isNaN(').replace(/\bisinf\s*\(/g,'!isFinite(');
   s=wrapInts(s,ints);
   for(const n of [...new Set(['delay','delayMicroseconds',...fns])])s=s.replace(new RegExp('(?<![\\w.$])'+n+'\\s*\\(','g'),(m,off,all)=>all.slice(Math.max(0,off-9),off)==='function '?m:'await '+m);
+  s=s.replace(/(?<![\w$.])(\w+)\.step\s*\(/g,'await $1.step(');
   s=addYields(s);
   s=s.replace(/\u0001(\d+)\u0002/g,(m,n)=>strs[n]);
   return s;}
@@ -997,6 +1187,37 @@ function makeAPI(tok){const alive=()=>RUN.on&&RUN.tok===tok;let lastY=performanc
       setCursor(c,r){this.c=Math.trunc(c);this.r=clamp(Math.trunc(r),0,1);}
       print(v,b){const s=fmt(v,b);for(const ch of s){if(this.c>=0&&this.c<16)this.buf[this.r][this.c]=ch;this.c++;}bump();}
       write(v){this.print(typeof v==='number'?String.fromCharCode(v):v);}scrollDisplayLeft(){for(const r of this.buf)r.push(r.shift());bump();}scrollDisplayRight(){for(const r of this.buf)r.unshift(r.pop());bump();}},
+    NEO_GRB:82,NEO_RGB:6,NEO_GRBW:210,NEO_KHZ800:0,NEO_KHZ400:256,SEG_A:1,SEG_B:2,SEG_C:4,SEG_D:8,SEG_E:16,SEG_F:32,SEG_G:64,SEG_DP:128,
+    Adafruit_NeoPixel:class{constructor(n,pin,t){this.n=Math.trunc(n);this.p=np(pin);this.buf=Array(this.n).fill(0);this.br=255;}
+      begin(){HW.neo[this.p]={n:this.n,px:Array(this.n).fill(0)};bump();}
+      Color(r,g,b){return ((r&255)<<16)|((g&255)<<8)|(b&255);}
+      ColorHSV(h,sa=255,v=255){h=((Math.trunc(h)%65536)+65536)%65536/65536*6;const i=Math.floor(h),f=h-i,S=sa/255,V=v/255;const P=V*(1-S),Q=V*(1-S*f),T=V*(1-S*(1-f));const [r,g,b]=[[V,T,P],[Q,V,P],[P,V,T],[P,Q,V],[T,P,V],[V,P,Q]][i%6];return this.Color(Math.round(r*255),Math.round(g*255),Math.round(b*255));}
+      gamma32(c){return c;}
+      setPixelColor(i,r,g,b){i=Math.trunc(i);if(i<0||i>=this.n)return;this.buf[i]=g===undefined?(r>>>0)&0xffffff:this.Color(r,g,b);}
+      getPixelColor(i){return this.buf[i]||0;}
+      fill(c=0,first=0,count=0){const e=count>0?Math.min(this.n,first+count):this.n;for(let i=first;i<e;i++)this.buf[i]=c&0xffffff;}
+      clear(){this.buf.fill(0);}setBrightness(b){this.br=clamp(Math.trunc(b),0,255);}getBrightness(){return this.br;}numPixels(){return this.n;}
+      show(){const k=this.br/255;HW.neo[this.p]={n:this.n,px:this.buf.map(c=>{const r=Math.round(((c>>16)&255)*k),g=Math.round(((c>>8)&255)*k),b=Math.round((c&255)*k);return (r<<16)|(g<<8)|b;})};bump();}},
+    TM1637Display:class{constructor(clk,dio){this.p=np(clk);this.seg=[0,0,0,0];this.br=7;this.on=true;HW.tm[this.p]=this;}
+      setBrightness(b,on=true){this.br=Math.trunc(b)&7;this.on=!!on;bump();}
+      clear(){this.seg=[0,0,0,0];bump();}
+      encodeDigit(d){return SEGBITS[Math.trunc(d)&15];}
+      setSegments(a,len=4,pos=0){for(let i=0;i<len&&pos+i<4;i++)this.seg[pos+i]=a[i]&255;bump();}
+      showNumberDec(n,lz=false,len=4,pos=0){this.showNumberDecEx(n,0,lz,len,pos);}
+      showNumberDecEx(n,dots=0,lz=false,len=4,pos=0){n=Math.trunc(n);const neg=n<0;let t=String(Math.abs(n));if(neg)t='-'+t;t=t.slice(-len);
+        while(t.length<len)t=(lz&&!neg?'0':' ')+t;if(lz&&neg){t='-'+String(Math.abs(n)).padStart(len-1,'0').slice(-(len-1));}
+        for(let i=0;i<len&&pos+i<4;i++){const ch=t[i];let v=ch===' '?0:ch==='-'?64:SEGBITS[+ch];if(dots&(0x80>>(pos+i)))v|=128;this.seg[pos+i]=v;}bump();}},
+    LedControl:class{constructor(din,clk,cs,n=1){this.p=np(din);this.m=Array(8).fill(0);this.off=true;HW.mx[this.p]=this;}
+      getDeviceCount(){return 1;}shutdown(a,b){this.off=!!b;bump();}setIntensity(){}setScanLimit(){}
+      clearDisplay(){this.m.fill(0);bump();}
+      setLed(a,r,c,on){r=Math.trunc(r);c=Math.trunc(c);if(r<0||r>7||c<0||c>7)return;if(on)this.m[r]|=(0x80>>c);else this.m[r]&=~(0x80>>c);bump();}
+      setRow(a,r,v){r=Math.trunc(r);if(r>=0&&r<8)this.m[r]=v&255;bump();}
+      setColumn(a,c,v){c=Math.trunc(c);for(let r=0;r<8;r++){if((v>>(7-r))&1)this.m[r]|=(0x80>>c);else this.m[r]&=~(0x80>>c);}bump();}},
+    Stepper:class{constructor(n,a,b,c,d){this.n=Math.trunc(n)||2048;this.p=np(a);this.rpm=10;this.ang=0;HW.stp[this.p]=0;}
+      setSpeed(r){this.rpm=Math.max(.1,+r);}
+      async step(k){k=Math.trunc(k);const dir=Math.sign(k);let left=Math.abs(k);const per=60000/(this.n*this.rpm);
+        while(left>0){if(!alive())throw STOP;const b=Math.max(1,Math.min(left,Math.ceil(16/per)));left-=b;this.ang+=dir*b*360/this.n;HW.stp[this.p]=this.ang;bump();await sleep(b*per);}
+        if(!alive())throw STOP;lastY=performance.now();}},
     DHT:class{constructor(p){this.p=np(p);}begin(){}
       _s(){const L=levels(),N=L.N;const r=N.root(ref(this.p));return S.comps.find(c=>c.type==='dht'&&N.root(c.id+'.DATA')===r&&c._pw);}
       readTemperature(f){const s=this._s();if(!s){rtWarn('dht','DHT tidak terbaca: periksa kabel DATA dan dayanya.');return NaN;}const t=s.p.temp+(Math.random()-.5)*.2;return f?t*9/5+32:Math.round(t*10)/10;}
@@ -1006,7 +1227,7 @@ function makeAPI(tok){const alive=()=>RUN.on&&RUN.tok===tok;let lastY=performanc
 
 /* ---------- run ---------- */
 const Async=Object.getPrototypeOf(async function(){}).constructor;
-function resetHW(){HW.mode=[];HW.out=Array(20).fill(0);HW.tone=Array(20).fill(0);HW.toneK=[];HW.servo={};HW.lcd=null;RTW.clear();serIn='';}
+function resetHW(){HW.mode=[];HW.out=Array(20).fill(0);HW.tone=Array(20).fill(0);HW.toneK=[];HW.servo={};HW.lcd=null;HW.neo={};HW.tm={};HW.mx={};HW.stp={};RTW.clear();serIn='';}
 async function startRun(){if(RUN.on){stopRun();return;}ensureAudio();
   let js;try{js=transpile(codeEl.value);}catch(e){return runErr('Gagal membaca kode: '+e.message);}
   const tok=++RUN.tok;const api=makeAPI(tok);const names=Object.keys(api);let fn;
@@ -1031,6 +1252,7 @@ let rafOn=false,lastT=0,lastChk=0;
 function kick(){if(!rafOn){rafOn=true;requestAnimationFrame(frame);}}
 function frame(t){const dt=Math.min(100,t-(lastT||t));lastT=t;
   for(const c of S.comps)if(c.type==='motor'){const L=levels();const st=DEF.motor.st(c,L);if(st.s>0)c._ang=((c._ang||0)+dt*st.s*1.2)%360;}
+  if(RUN.on&&S.comps.some(c=>DEF[c.type].live))propVer++;
   const res=renderComps();
   for(const c of S.comps){if(c.type==='buzzer')setSound(c.id,res[c.id]&&res[c.id].f||0);if(c.type==='servo'&&res[c.id]&&res[c.id].pw)c._lastA=res[c.id].a;}
   if(t-lastChk>300){lastChk=t;updateChecks();const needS=RUN.on&&SOUND&&!audioOk()&&S.comps.some(c=>c.type==='buzzer');$('#sndBan').hidden=!needS;if(RUN.on){const s=Math.floor((performance.now()-RUN.t0)/1000);$('#status').innerHTML=`<b>●</b> Berjalan ${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;}}
@@ -1048,14 +1270,261 @@ function build(f){const comps=[],wires=[];const cnt={};
 const LEDRES=(A,col,color,pin)=>{A.add('led',at('e',col),{color});A.add('resistor',at('tn',col+1),{ohm:220},1);A.w('uno.'+pin,'bb.a'+col);};
 const PWR=A=>{A.w('uno.5V','bb.bp1');A.w('uno.GND','bb.bn1');A.w('bb.bp30','bb.tp30','#e0312b',[[64,29],[64,13]]);A.w('bb.bn30','bb.tn30','#222222',[[65,30],[65,14]]);};
 const EX=[
-{id:'tuli',nov:'Inklusif',t:'Rumah ramah tunarungu: suara jadi cahaya & getaran',lv:'Menengah',d:'Bel pintu, suara benda jatuh, dan tangisan bayi diubah menjadi kode warna lampu, pola getar di gelang, dan tulisan di LCD. Penghuni tunarungu tahu apa yang terjadi tanpa harus mendengar.',parts:['Arduino Uno','Breadboard (rel daya)','Tombol (bel pintu)','Sensor suara','Motor getar (pakai modul motor)','3 LED + resistor','LCD 16x2 I2C'],
+{id:'jantung',nov:'Komponen baru',t:'Monitor detak jantung dengan cincin NeoPixel',lv:'Lanjutan',d:'Sensor detak jantung dibaca sebagai gelombang analog. Arduino mencari puncaknya, menghitung BPM, menampilkannya di layar 4 digit, dan cincin LED berdenyut dengan warna sesuai zona: biru (istirahat), hijau (normal), kuning (aktif), merah (terlalu cepat).',parts:['Arduino Uno','Breadboard (rel daya)','Sensor detak jantung','Cincin NeoPixel 12 LED','7-segment 4 digit TM1637','Buzzer pasif'],
+ how:['Detak dideteksi saat nilai naik melewati 600, lalu harus turun di bawah 500 dulu sebelum detak berikutnya dihitung (histeresis), supaya satu puncak tidak terhitung dua kali.','BPM = 60000 ÷ selang waktu antardetak (ms), dirata-rata dari 4 detak terakhir agar angkanya stabil.','Cincin NeoPixel menyala penuh saat detak lalu meredup pelan, persis seperti denyut.','Coba ubah detak jantung di tab Info (40–180 bpm) dan lihat warna zona berubah.'],
+ ideas:['Kirim BPM ke Serial Plotter untuk melihat grafiknya.','Tambah alarm jika BPM di bawah 50 atau di atas 150 untuk pemantauan lansia.','Simpan BPM tertinggi dan terendah selama latihan olahraga.','Gabungkan dengan sensor suhu untuk “pos kesehatan mini” di sekolah.'],
+ build:A=>{A.add('pulse',[36,40],{bpm:72},0,'Sensor jari');A.w('pulse1.+','bb.bp5');A.w('pulse1.-','bb.bn6');A.w('pulse1.S','uno.A0',null,[[36,43],[19,43]]);
+   A.add('neoring',[44,40],{},0,'Cincin detak');A.w('neoring1.5V','bb.bp13');A.w('neoring1.GND','bb.bn14');A.w('neoring1.DIN','uno.D6',null,[[44,44.5],[30.5,44.5],[30.5,8],[20,8]]);
+   A.add('tm1637',[40,9],{},0,'Layar BPM');A.w('tm16371.CLK','uno.D3');A.w('tm16371.DIO','uno.D4');A.w('tm16371.VCC','bb.tp10');A.w('tm16371.GND','bb.tn11');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D8','bb.a20');A.w('bb.a22','bb.tn22');PWR(A);},
+ code:`// Monitor detak jantung dengan cincin NeoPixel
+#include <Adafruit_NeoPixel.h>
+#include <TM1637Display.h>
+
+Adafruit_NeoPixel cincin(12, 6, NEO_GRB + NEO_KHZ800);
+TM1637Display layar(3, 4);   // CLK, DIO
+const int SENSOR = A0, BUZZER = 8;
+
+bool diPuncak = false;
+unsigned long detakTerakhir = 0;
+unsigned long selang[4] = {800, 800, 800, 800};
+int urutan = 0;
+int bpm = 0;
+int terang = 0;
+
+uint32_t warnaZona(int b) {
+  if (b < 60) return cincin.Color(40, 90, 255);    // istirahat
+  if (b < 100) return cincin.Color(20, 220, 80);   // normal
+  if (b < 140) return cincin.Color(255, 190, 0);   // aktif
+  return cincin.Color(255, 30, 30);                // terlalu cepat
+}
+
+void setup() {
+  cincin.begin();
+  cincin.show();
+  layar.setBrightness(5);
+  layar.showNumberDec(0);
+  Serial.begin(9600);
+  Serial.println("Letakkan jari di sensor...");
+}
+
+void loop() {
+  int nilai = analogRead(SENSOR);
+
+  if (nilai > 600 && !diPuncak) {          // puncak detak
+    diPuncak = true;
+    unsigned long sekarang = millis();
+    if (detakTerakhir > 0) {
+      selang[urutan] = sekarang - detakTerakhir;
+      urutan = (urutan + 1) % 4;
+      unsigned long total = 0;
+      for (int i = 0; i < 4; i++) total += selang[i];
+      bpm = 60000 / (total / 4);
+      layar.showNumberDec(bpm);
+      Serial.print("BPM: ");
+      Serial.println(bpm);
+    }
+    detakTerakhir = sekarang;
+    terang = 255;
+    tone(BUZZER, 1800, 25);
+  }
+  if (nilai < 500) diPuncak = false;
+
+  // denyut cahaya: terang saat detak, lalu meredup
+  cincin.setBrightness(terang);
+  int nyala = constrain(map(bpm, 40, 180, 3, 12), 3, 12);
+  cincin.clear();
+  for (int i = 0; i < nyala; i++) cincin.setPixelColor(i, warnaZona(bpm));
+  cincin.show();
+  if (terang > 30) terang -= 12;
+  delay(10);
+}
+`},
+{id:'pintukey',nov:'Komponen baru',t:'Pintu pintar: keypad, kunci solenoid, dan matriks LED',lv:'Lanjutan',d:'Masukkan PIN di keypad untuk membuka kunci solenoid. Matriks 8×8 menampilkan ikon gembok, centang, atau silang. Saklar magnet tahu pintu sudah ditutup lagi, lalu otomatis mengunci. Tiga kali salah, keypad terkunci 10 detik.',parts:['Arduino Uno','Breadboard (rel daya)','Keypad 4×4 analog','Kunci solenoid','Matriks LED 8×8 MAX7219','Saklar magnet pintu (reed)','Buzzer pasif'],
+ how:['Keypad analog memakai satu pin: tombol ke-n memberi nilai sekitar (n+1) × 60, jadi urutan tombol = (nilai + 30) ÷ 60 − 1.','PIN benar = 2580, akhiri dengan #. Tombol * menghapus.','Setelah kunci terbuka, Arduino menunggu pintu dibuka lalu ditutup lagi (saklar reed), baru mengunci. Kalau pintu tidak dibuka dalam 8 detik, kunci menutup sendiri.','Ikon di matriks disimpan sebagai 8 byte, misalnya B00111100. Tiap bit = satu titik LED.'],
+ ideas:['Simpan beberapa PIN untuk tiap anggota keluarga dan catat siapa yang masuk.','Tambah sensor sentuh sebagai bel, atau RFID untuk kartu.','Kirim notifikasi jika pintu terbuka paksa (reed terbuka padahal kunci tertutup).','Ganti PIN lewat Serial Monitor dengan mode admin.'],
+ build:A=>{A.add('keypad',[38,40],{},0,'Keypad PIN');A.w('keypad1.VCC','bb.bp7');A.w('keypad1.GND','bb.bn8');A.w('keypad1.OUT','uno.A1',null,[[38,43],[20,43]]);
+   A.add('lock',[48,40],{},0,'Kunci pintu');A.w('lock1.VCC','bb.bp17');A.w('lock1.GND','bb.bn18');A.w('lock1.IN','uno.D7',null,[[48,44.5],[30.5,44.5],[30.5,8],[19,8]]);
+   A.add('mx8',[42,9],{},0,'Ikon status');A.w('mx81.VCC','bb.tp10');A.w('mx81.GND','bb.tn11');A.w('mx81.DIN','uno.D12');A.w('mx81.CS','uno.D10');A.w('mx81.CLK','uno.D11');
+   A.add('reed',at('e',24),{},0,'Sensor pintu');A.w('uno.D2','bb.a24');A.w('bb.a26','bb.tn26');
+   A.add('buzzer',at('e',18),{jenis:'pasif'});A.w('uno.D8','bb.a18');A.w('bb.a20','bb.tn20');PWR(A);},
+ code:`// Pintu pintar: keypad + kunci solenoid + matriks LED
+#include <LedControl.h>
+LedControl mtx(12, 11, 10, 1);   // DIN, CLK, CS
+
+const int KUNCI = 7, PINTU = 2, BUZZER = 8;
+String TOMBOL = "123A456B789C*0#D";
+String PIN_BENAR = "2580";
+
+byte GEMBOK[8] = {B00111100, B01000010, B01000010, B11111111, B11100111, B11100111, B11111111, B01111110};
+byte CENTANG[8] = {B00000000, B00000001, B00000011, B10000110, B11001100, B01111000, B00110000, B00000000};
+byte SILANG[8] = {B10000001, B01000010, B00100100, B00011000, B00011000, B00100100, B01000010, B10000001};
+
+String ketikan = "";
+int salah = 0;
+
+void ikon(byte gambar[]) {
+  for (int r = 0; r < 8; r++) mtx.setRow(0, r, gambar[r]);
+}
+
+void titikKetikan() {
+  ikon(GEMBOK);
+  for (int i = 0; i < ketikan.length() && i < 8; i++) mtx.setLed(0, 7, i, true);
+}
+
+char bacaTombol() {
+  int v = analogRead(A1);
+  if (v < 30) return ' ';             // spasi = tidak ada tombol
+  int urut = (v + 30) / 60 - 1;
+  while (analogRead(A1) > 30) delay(5);     // tunggu dilepas
+  tone(BUZZER, 2000, 30);
+  return TOMBOL.charAt(urut);
+}
+
+void bukaPintu() {
+  ikon(CENTANG);
+  tone(BUZZER, 1500, 120);
+  digitalWrite(KUNCI, HIGH);
+  Serial.println("PIN benar. Kunci terbuka.");
+  unsigned long mulai = millis();
+  bool pernahDibuka = false;
+  while (true) {
+    bool tertutup = digitalRead(PINTU) == LOW;
+    if (!tertutup) pernahDibuka = true;
+    if (pernahDibuka && tertutup) { delay(800); break; }   // pintu sudah ditutup lagi
+    if (!pernahDibuka && millis() - mulai > 8000) break;  // tidak jadi masuk
+    delay(20);
+  }
+  digitalWrite(KUNCI, LOW);
+  Serial.println(pernahDibuka ? "Pintu ditutup, terkunci lagi." : "Tidak dibuka, terkunci lagi.");
+  tone(BUZZER, 900, 80);
+  ikon(GEMBOK);
+}
+
+void setup() {
+  pinMode(KUNCI, OUTPUT);
+  pinMode(PINTU, INPUT_PULLUP);
+  mtx.shutdown(0, false);
+  mtx.setIntensity(0, 6);
+  mtx.clearDisplay(0);
+  ikon(GEMBOK);
+  Serial.begin(9600);
+  Serial.println("Masukkan PIN lalu tekan #  (petunjuk: 2580)");
+}
+
+void loop() {
+  if (digitalRead(PINTU) == HIGH && digitalRead(KUNCI) == LOW) {
+    Serial.println("PERINGATAN: pintu terbuka padahal terkunci!");
+    for (int i = 0; i < 3; i++) { tone(BUZZER, 2500, 100); delay(200); }
+    while (digitalRead(PINTU) == HIGH) delay(50);
+  }
+
+  char k = bacaTombol();
+  if (k == ' ') { delay(10); return; }
+
+  if (k == '*') {
+    ketikan = "";
+  } else if (k == '#') {
+    if (ketikan == PIN_BENAR) {
+      salah = 0;
+      bukaPintu();
+    } else {
+      salah++;
+      ikon(SILANG);
+      Serial.println("PIN salah (" + String(salah) + "x)");
+      tone(BUZZER, 300, 400);
+      delay(800);
+      if (salah >= 3) {
+        Serial.println("Terlalu banyak salah. Keypad dikunci 10 detik.");
+        for (int i = 0; i < 10; i++) { tone(BUZZER, 400, 150); delay(1000); }
+        salah = 0;
+      }
+    }
+    ketikan = "";
+  } else if (ketikan.length() < 8) {
+    ketikan += k;
+  }
+  titikKetikan();
+}
+`},
+{id:'jemuran',nov:'Alat bantu harian',t:'Jemuran otomatis anti hujan',lv:'Lanjutan',d:'Begitu tetes hujan pertama jatuh di sensor, motor stepper menggulung tali jemuran ke bawah atap. Saat panas kembali (sensor UV), jemuran dikeluarkan lagi. Tidak ada lagi baju basah karena lupa mengangkat jemuran.',parts:['Arduino Uno','Breadboard (rel daya)','Sensor hujan','Sensor UV','Motor stepper 28BYJ-48 + ULN2003','Buzzer pasif','LCD 16x2 I2C'],
+ how:['DO sensor hujan langsung LOW saat basah, jadi reaksinya cepat. AO dipakai untuk menampilkan seberapa basah panelnya.','Jemuran dikeluarkan lagi hanya jika panel sudah kering DAN indeks UV ≥ 3 selama 3 detik berturut-turut, supaya tidak bolak-balik saat gerimis.','Stepper 28BYJ-48 punya 2048 langkah per putaran. Di sini 1 putaran = tali jemuran bergeser penuh. Urutan pin di pustaka Stepper: IN1, IN3, IN2, IN4.','Coba: geser “banyaknya air hujan” di tab Info ke 60%, lalu kembalikan ke 0% dan naikkan UV.'],
+ ideas:['Tambah saklar batas (limit switch) di ujung rel supaya posisi selalu tepat.','Gunakan sensor DHT untuk menunda keluar saat udara terlalu lembap.','Kirim notifikasi “jemuran sudah masuk” ke HP.','Hitung lama jemuran kena matahari per hari untuk tahu kapan baju kering.'],
+ build:A=>{A.add('rain',[38,40],{rain:0},0,'Panel hujan');A.w('rain1.VCC','bb.bp6');A.w('rain1.GND','bb.bn7');A.w('rain1.DO','uno.D2',null,[[40,43],[29.5,43],[29.5,7.5],[24,7.5]]);A.w('rain1.AO','uno.A0',null,[[41,44],[19,44]]);
+   A.add('uv',[46,40],{idx:6},0,'Sensor matahari');A.w('uv1.VCC','bb.bp14');A.w('uv1.GND','bb.bn15');A.w('uv1.OUT','uno.A1',null,[[48,45],[20,45]]);
+   A.add('stepper',[53,40],{},0,'Penggulung tali');A.w('stepper1.+','bb.bp25');A.w('stepper1.-','bb.bn26');
+   A.w('stepper1.IN1','uno.D8',null,[[53,46],[31,46],[31,5.5],[17,5.5]]);A.w('stepper1.IN2','uno.D9',null,[[54,46.5],[30.5,46.5],[30.5,6],[16,6]]);
+   A.w('stepper1.IN3','uno.D10',null,[[55,47],[30,47],[30,6.5],[15,6.5]]);A.w('stepper1.IN4','uno.D11',null,[[56,47.5],[29,47.5],[29,7],[14,7]]);
+   A.add('lcd',[36,1]);A.w('lcd1.GND','bb.tn5');A.w('lcd1.VCC','bb.tp6');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
+   A.add('buzzer',at('e',20),{jenis:'pasif'});A.w('uno.D7','bb.a20');A.w('bb.a22','bb.tn22');PWR(A);},
+ code:`// Jemuran otomatis anti hujan
+#include <Stepper.h>
+#include <LiquidCrystal_I2C.h>
+
+Stepper gulung(2048, 8, 10, 9, 11);   // IN1, IN3, IN2, IN4
+LiquidCrystal_I2C lcd(0x27, 16, 2);
+const int HUJAN_DO = 2, BUZZER = 7;
+
+bool diLuar = true;
+unsigned long mulaiCerah = 0;
+
+void tampil(String a, String b) {
+  lcd.setCursor(0, 0);
+  lcd.print(a);
+  lcd.setCursor(0, 1);
+  lcd.print(b);
+}
+
+void setup() {
+  pinMode(HUJAN_DO, INPUT);
+  gulung.setSpeed(12);
+  lcd.init();
+  lcd.backlight();
+  Serial.begin(9600);
+  Serial.println("Jemuran di luar, menunggu cuaca.");
+}
+
+void loop() {
+  bool hujan = digitalRead(HUJAN_DO) == LOW;
+  int basah = map(analogRead(A0), 1023, 150, 0, 100);
+  basah = constrain(basah, 0, 100);
+  int uv = (analogRead(A1) * 50 + 500) / 1023;   // tegangan x 10 = indeks UV
+
+  tampil(diLuar ? "Jemuran: LUAR   " : "Jemuran: MASUK  ",
+         "Basah " + String(basah) + "% UV " + String(uv) + "   ");
+
+  if (hujan && diLuar) {
+    Serial.println("Hujan! Menarik jemuran ke dalam...");
+    tone(BUZZER, 1200, 300);
+    tampil("HUJAN! menarik  ", "jemuran masuk...");
+    gulung.step(-2048);
+    diLuar = false;
+    Serial.println("Jemuran aman di bawah atap.");
+  }
+
+  if (!hujan && !diLuar && uv >= 3) {
+    if (mulaiCerah == 0) mulaiCerah = millis();
+    if (millis() - mulaiCerah > 3000) {
+      Serial.println("Cerah lagi. Mengeluarkan jemuran...");
+      tampil("Cerah! jemuran  ", "keluar lagi...  ");
+      gulung.step(2048);
+      diLuar = true;
+      mulaiCerah = 0;
+    }
+  } else {
+    mulaiCerah = 0;
+  }
+  delay(100);
+}
+`},
+{id:'tuli',nov:'Inklusif',t:'Rumah ramah tunarungu: suara jadi cahaya & getaran',lv:'Menengah',d:'Bel pintu, suara benda jatuh, dan tangisan bayi diubah menjadi kode warna lampu, pola getar di gelang, dan tulisan di LCD. Penghuni tunarungu tahu apa yang terjadi tanpa harus mendengar.',parts:['Arduino Uno','Breadboard (rel daya)','Tombol (bel pintu)','Sensor suara','Motor getar','3 LED + resistor','LCD 16x2 I2C'],
  how:['Tiap kejadian punya “bahasa” sendiri: biru = tamu, merah = suara keras/bahaya, kuning = bayi menangis. Pola getarnya juga berbeda, jadi bisa dikenali tanpa melihat.','Suara keras dikenali dari lonjakan sesaat (klik sensor suara). Tangisan bayi dikenali dari suara sedang yang berlangsung lebih dari 2 detik (geser slider ke 45–65%).','Bel pintu berbunyi pendek-pendek tiga kali; bahaya bergetar panjang.','Coba: klik tombol bel, klik sensor suara, lalu geser level suara di tab Info ke 55% dan tunggu.'],
  ideas:['Kirim notifikasi ke HP lewat ESP8266/ESP32 saat ada tamu.','Tambah sensor api atau asap dengan pola getar khusus “keluar rumah”.','Gunakan strip LED di setiap kamar supaya kode warna terlihat dari mana saja.','Tambah mikrofon kedua untuk mengenali bunyi alarm jam beker atau ketel air mendidih.'],
  build:A=>{LEDRES(A,3,'biru','D12');LEDRES(A,7,'merah','D11');LEDRES(A,11,'kuning','D10');
    A.add('button',at('e',20),{cap:'biru'},0,'BTN bel pintu');A.w('uno.D2','bb.a20');A.w('bb.a22','bb.tn22');
    A.add('lcd',[41,1]);A.w('lcd1.GND','bb.tn15');A.w('lcd1.VCC','bb.tp16');A.w('lcd1.SDA','uno.SDA');A.w('lcd1.SCL','uno.SCL');
    A.add('sound',[36,40],{level:15},0,'MIC rumah');A.w('sound1.VCC','bb.bp4');A.w('sound1.GND','bb.bn5');A.w('sound1.AO','uno.A0',null,[[38,43],[19,43]]);
-   A.add('motor',[46,40],{},0,'Gelang getar');A.w('motor1.IN','uno.D6',null,[[46,44.5],[30.5,44.5],[30.5,8],[20,8]]);A.w('motor1.VCC','bb.bp15');A.w('motor1.GND','bb.bn16');PWR(A);},
+   A.add('vibe',[46,40],{},0,'Gelang getar');A.w('vibe1.IN','uno.D6',null,[[46,44.5],[30.5,44.5],[30.5,8],[20,8]]);A.w('vibe1.VCC','bb.bp15');A.w('vibe1.GND','bb.bn16');PWR(A);},
  code:`// Rumah ramah tunarungu
 // Bunyi diubah menjadi warna lampu, pola getar, dan tulisan.
 #include <LiquidCrystal_I2C.h>
@@ -3554,7 +4023,7 @@ function start(){renderLib();placeLib();showTab('code');setHint();
   else showTab('guide');
   new ResizeObserver(()=>{if(!start.fitted){start.fitted=1;fit();}}).observe(cv);}
 start();
-window.__lab={T3,osc:()=>[...OSC.values()].map(o=>o.f),ac:()=>AC&&AC.state,setView3D,S:()=>S,EX,loadEx,startRun,stopRun,transpile,HW,levels,checks,select};
+window.__lab={T3,build,osc:()=>[...OSC.values()].map(o=>o.f),ac:()=>AC&&AC.state,setView3D,S:()=>S,EX,loadEx,startRun,stopRun,transpile,HW,levels,checks,select};
 }
 </script>
 </body>
